@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mon-classeur-v8';
+const CACHE_NAME = 'mon-classeur-v9';
 const ASSETS = [
   './',
   './index.html',

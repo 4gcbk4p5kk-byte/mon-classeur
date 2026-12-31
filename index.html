@@ -2,7 +2,7 @@
 <html lang="fr" data-theme="champagne" data-mode="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Mon Classeur" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -69,13 +69,22 @@
   margin: 0;
   padding: 0;
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 html {
   font-size: 16px;
-  max-width: 100%;
+  width: 100%;
+  max-width: 100vw;
   overflow-x: hidden;
+  overscroll-behavior-x: none;
   -webkit-text-size-adjust: 100%;
+  touch-action: pan-y;
+  color-scheme: light;
+}
+
+html[data-mode="dark"] {
+  color-scheme: dark;
 }
 
 html[data-comfort="large"] {
@@ -86,12 +95,13 @@ body {
   font-family: var(--font-sans);
   color: var(--text-primary);
   background: var(--bg-base);
-  background-image: var(--bg-grad);
-  background-attachment: fixed;
   min-height: 100dvh;
-  max-width: 100%;
+  width: 100%;
+  max-width: 100vw;
   overflow-x: hidden;
+  overscroll-behavior-x: none;
   line-height: 1.45;
+  touch-action: pan-y;
   transition: background-color 0.35s ease, color 0.3s ease;
 }
 
@@ -105,13 +115,15 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Ambient Orbs */
+/* Fixed Background Gradient + Ambient Orbs (iOS Safari silky-smooth, zero jitter!) */
 .ambient-backdrop {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
+  background: var(--bg-base);
+  background-image: var(--bg-grad);
 }
 
 .ambient-orb {
@@ -251,10 +263,11 @@ body {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 680px;
+  max-width: 640px;
   margin: 0 auto;
   min-height: 100dvh;
-  padding: calc(12px + var(--safe-top)) 14px calc(106px + var(--safe-bottom));
+  padding: calc(10px + var(--safe-top)) 14px calc(92px + var(--safe-bottom));
+  overflow-x: clip;
 }
 
 .top-header {
@@ -381,47 +394,45 @@ body {
 }
 
 /* ==========================================================================
-   FLOATING LIQUID GLASS BOTTOM TAB BAR (iOS 26 STYLE)
+   STICKY LIQUID GLASS TOP NAVIGATION TABS (CLEAN & NEVER BLOCKS BOTTOM!)
    ========================================================================== */
 
-.liquid-dock {
-  position: fixed;
-  left: 50%;
-  bottom: calc(10px + var(--safe-bottom));
-  transform: translateX(-50%);
-  width: min(calc(100% - 16px), 460px);
-  padding: 5px 4px;
-  border-radius: 32px;
+.liquid-top-tabs {
+  position: sticky;
+  top: calc(8px + var(--safe-top));
+  z-index: 45;
+  width: 100%;
+  padding: 5px;
+  margin-bottom: 12px;
+  border-radius: 26px;
   background: var(--dock-bg);
-  backdrop-filter: blur(36px) saturate(220%);
-  -webkit-backdrop-filter: blur(36px) saturate(220%);
+  backdrop-filter: blur(34px) saturate(220%);
+  -webkit-backdrop-filter: blur(34px) saturate(220%);
   border: 1px solid var(--glass-border);
   box-shadow:
-    0 20px 44px -12px var(--shadow-strong),
-    0 2px 10px -2px var(--shadow-color),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.78),
+    0 14px 32px -12px var(--shadow-strong),
+    0 2px 8px -2px var(--shadow-color),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.80),
     inset 0 -1px 0 var(--glass-border-soft);
   display: grid;
-  grid-template-columns: 0.92fr 1.24fr 0.92fr 0.96fr 0.96fr;
-  gap: 2px;
-  z-index: 50;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
 }
 
-[data-mode="dark"] .liquid-dock {
+[data-mode="dark"] .liquid-top-tabs {
   box-shadow:
-    0 22px 48px -10px rgba(0, 0, 0, 0.68),
+    0 16px 36px -10px rgba(0, 0, 0, 0.62),
     inset 0 1px 0 rgba(255, 255, 255, 0.20),
     inset 0 -1px 0 rgba(255, 255, 255, 0.05);
 }
 
-.dock-tab {
-  position: relative;
+.top-tab-btn {
   border: none;
   background: transparent;
   color: var(--text-secondary);
-  min-height: 54px;
+  min-height: 48px;
   padding: 6px 2px;
-  border-radius: 26px;
+  border-radius: 20px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -429,36 +440,61 @@ body {
   gap: 3px;
   cursor: pointer;
   font-family: var(--font-sans);
-  transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
   min-width: 0;
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.dock-tab span {
-  font-size: 0.63rem;
+.top-tab-btn span {
+  font-size: 0.65rem;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
   white-space: nowrap;
 }
 
-.dock-tab.active {
+.top-tab-btn.active {
   background: linear-gradient(
     145deg,
-    color-mix(in srgb, var(--accent) 18%, rgba(255,255,255,0.65)),
+    color-mix(in srgb, var(--accent) 20%, rgba(255,255,255,0.72)),
     color-mix(in srgb, var(--accent) 12%, transparent)
   );
   color: var(--accent);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.72),
-    0 6px 16px -6px color-mix(in srgb, var(--accent) 38%, transparent);
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    0 6px 14px -6px color-mix(in srgb, var(--accent) 42%, transparent);
 }
 
-[data-mode="dark"] .dock-tab.active {
+[data-mode="dark"] .top-tab-btn.active {
   background: linear-gradient(
     145deg,
-    color-mix(in srgb, var(--accent) 26%, rgba(255,255,255,0.08)),
+    color-mix(in srgb, var(--accent) 28%, rgba(255,255,255,0.10)),
     color-mix(in srgb, var(--accent) 14%, transparent)
   );
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+/* Floating Liquid Glass Quick-Add FAB */
+.fab-add {
+  position: fixed;
+  right: 16px;
+  bottom: calc(18px + var(--safe-bottom));
+  z-index: 48;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  background: var(--accent-grad);
+  color: var(--accent-fg);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow:
+    0 16px 32px -8px var(--shadow-strong),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.42);
+  transition: transform 0.16s ease;
+}
+
+.fab-add:active {
+  transform: scale(0.92);
 }
 
 /* ==========================================================================
@@ -987,8 +1023,27 @@ body {
   margin-bottom: 5px;
 }
 
+.row-2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 440px) {
+  .row-2 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.field {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .input, .select {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   min-height: 46px;
   padding: 11px 14px;
   border-radius: var(--radius-md);
@@ -996,9 +1051,11 @@ body {
   background: var(--input-bg);
   color: var(--text-primary);
   font-family: var(--font-sans);
-  font-size: 16px; /* Prevents iOS Safari zoom on focus */
+  font-size: 16px;
   font-weight: 600;
   outline: none;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .input:focus, .select:focus {
@@ -1011,12 +1068,6 @@ body {
   font-size: 2.2rem;
   text-align: center;
   min-height: 64px;
-}
-
-.row-2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
 }
 
 .picker-grid-icons {
@@ -1195,10 +1246,11 @@ body {
 
 .toast {
   position: fixed;
-  bottom: calc(84px + var(--safe-bottom));
-  left: 50%;
-  transform: translateX(-50%) translateY(14px);
-  padding: 10px 18px;
+  bottom: calc(22px + var(--safe-bottom));
+  left: 16px;
+  right: 84px;
+  transform: translateY(14px);
+  padding: 11px 16px;
   border-radius: var(--radius-pill);
   background: var(--glass-bg-strong);
   backdrop-filter: blur(28px);
@@ -1211,14 +1263,131 @@ body {
   opacity: 0;
   pointer-events: none;
   z-index: 200;
-  max-width: calc(100% - 28px);
   text-align: center;
   transition: opacity 0.22s ease, transform 0.24s ease;
 }
 
 .toast.show {
   opacity: 1;
-  transform: translateX(-50%) translateY(0);
+  transform: translateY(0);
+}
+
+/* ==========================================================================
+   DARK MODE — SMOKED LIQUID GLASS HIGH-CONTRAST POLISH
+   ========================================================================== */
+
+[data-mode="dark"] .glass-card {
+  background: color-mix(in srgb, var(--glass-bg) 92%, #080b12);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 18px 42px -12px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.13);
+}
+
+[data-mode="dark"] .circle-btn,
+[data-mode="dark"] .btn-glass,
+[data-mode="dark"] .month-bar,
+[data-mode="dark"] .chip {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: var(--text-primary);
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+[data-mode="dark"] .chip.active,
+[data-mode="dark"] .btn-primary,
+[data-mode="dark"] .circle-btn.primary {
+  background: var(--accent-grad);
+  color: var(--accent-fg);
+  border-color: transparent;
+}
+
+[data-mode="dark"] .kpi-box,
+[data-mode="dark"] .tx-row,
+[data-mode="dark"] .theme-tile,
+[data-mode="dark"] .challenge-cell:not(.done),
+[data-mode="dark"] .icon-choice:not(.active) {
+  background: rgba(255, 255, 255, 0.055);
+  border-color: rgba(255, 255, 255, 0.11);
+  color: var(--text-primary);
+}
+
+[data-mode="dark"] .theme-tile.active {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: var(--accent);
+}
+
+[data-mode="dark"] .cat-badge {
+  color: color-mix(in srgb, var(--cat-color, var(--accent)) 62%, #ffffff);
+  background: color-mix(in srgb, var(--cat-color, var(--accent)) 22%, rgba(255, 255, 255, 0.06));
+  border-color: color-mix(in srgb, var(--cat-color, var(--accent)) 44%, rgba(255, 255, 255, 0.14));
+}
+
+[data-mode="dark"] .envelope-pouch {
+  background: linear-gradient(
+    148deg,
+    color-mix(in srgb, var(--env-color, var(--accent)) 22%, rgba(20, 24, 34, 0.86)) 0%,
+    rgba(18, 22, 32, 0.84) 55%,
+    color-mix(in srgb, var(--env-color, var(--accent)) 14%, rgba(16, 20, 28, 0.88)) 100%
+  );
+  border-color: color-mix(in srgb, var(--env-color, var(--accent)) 40%, rgba(255, 255, 255, 0.16));
+  box-shadow:
+    0 18px 38px -12px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+[data-mode="dark"] .envelope-zip {
+  background: color-mix(in srgb, var(--env-color, var(--accent)) 26%, rgba(255, 255, 255, 0.06));
+  border-bottom-color: color-mix(in srgb, var(--env-color, var(--accent)) 48%, rgba(255, 255, 255, 0.18));
+}
+
+[data-mode="dark"] .envelope-zip::after {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--env-color) 55%, white), var(--env-color));
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+[data-mode="dark"] .envelope-holes {
+  border-right-color: rgba(255, 255, 255, 0.10);
+}
+
+[data-mode="dark"] .envelope-holes span {
+  background: rgba(8, 10, 16, 0.9);
+  border-color: color-mix(in srgb, var(--env-color, var(--accent)) 45%, rgba(255, 255, 255, 0.25));
+}
+
+[data-mode="dark"] .envelope-liquid {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--env-color) 14%, transparent),
+    color-mix(in srgb, var(--env-color) 26%, transparent)
+  );
+}
+
+[data-mode="dark"] .input,
+[data-mode="dark"] .select {
+  background: rgba(10, 14, 22, 0.78);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #F7F9FF;
+}
+
+[data-mode="dark"] .hero-big-num,
+[data-mode="dark"] .env-left-val,
+[data-mode="dark"] .page-heading,
+[data-mode="dark"] .section-title,
+[data-mode="dark"] .tx-title,
+[data-mode="dark"] .env-name {
+  color: #FFFFFF;
+}
+
+[data-mode="dark"] .prog-track,
+[data-mode="dark"] .seg-bar {
+  background: rgba(255, 255, 255, 0.11);
+}
+
+[data-mode="dark"] .toast {
+  background: rgba(24, 30, 44, 0.92);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #FFFFFF;
 }
 
 .empty-box {
@@ -1254,22 +1423,25 @@ body {
     <div class="ambient-orb orb-3"></div>
   </div>
 
-  <!-- MAIN APP SHELL (INSTANT ACCESS, ZERO LOGIN FRICTION) -->
   <div id="appShell" class="app-shell">
+    <!-- COMPACT HEADER -->
     <header class="top-header">
       <div class="header-left">
         <div class="brand-mark"><img src="./icon.png" alt="Mon Classeur" /></div>
         <div style="min-width:0">
-          <div class="page-heading" id="pageHeading">Accueil</div>
+          <div class="page-heading" id="pageHeading">Mon Classeur</div>
           <div class="sync-status-line" id="saveStatusLine"></div>
         </div>
       </div>
       <div class="header-actions">
         <button class="circle-btn" id="btnThemeToggle" aria-label="Mode clair ou sombre" onclick="BudgetApp.toggleLightDark()"></button>
-        <button class="circle-btn primary" id="btnQuickAdd" aria-label="Ajouter une opération" onclick="BudgetApp.openTxModal('expense')"></button>
       </div>
     </header>
 
+    <!-- STICKY LIQUID GLASS TOP TABS (NOT AT THE BOTTOM!) -->
+    <nav class="liquid-top-tabs" id="liquidTopTabs" aria-label="Navigation principale"></nav>
+
+    <!-- MONTH SWITCHER -->
     <div class="month-bar" id="monthBar" role="group" aria-label="Changer de mois">
       <button class="month-arrow" id="btnPrevMonth" aria-label="Mois précédent"></button>
       <span class="month-title" id="monthTitle"></span>
@@ -1281,10 +1453,10 @@ body {
     <section class="view-panel" id="view-budget"></section>
     <section class="view-panel" id="view-savings"></section>
     <section class="view-panel" id="view-profile"></section>
-
-    <!-- FLOATING LIQUID GLASS 5-TAB BOTTOM BAR -->
-    <nav class="liquid-dock" id="liquidDock" aria-label="Navigation principale"></nav>
   </div>
+
+  <!-- FLOATING LIQUID GLASS QUICK-ADD BUTTON -->
+  <button class="fab-add" id="fabQuickAdd" aria-label="Ajouter une opération" onclick="BudgetApp.openTxModal('expense')"></button>
 
   <!-- BOTTOM SHEET MODAL -->
   <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-hidden="true">
@@ -2620,11 +2792,11 @@ window.BudgetApp = (() => {
   let toastTimer = null;
 
   const TAB_META = [
-    { id: 'home', label: 'Accueil', icon: 'home' },
-    { id: 'transactions', label: 'Transactions', icon: 'transactions' },
-    { id: 'budget', label: 'Budget', icon: 'budget' },
-    { id: 'savings', label: 'Épargne', icon: 'savings' },
-    { id: 'profile', label: 'Réglages', icon: 'profile' }
+    { id: 'home', label: 'Accueil', title: 'Accueil', icon: 'home' },
+    { id: 'transactions', label: 'Suivi', title: 'Transactions', icon: 'transactions' },
+    { id: 'budget', label: 'Budget', title: 'Budget & Enveloppes', icon: 'budget' },
+    { id: 'savings', label: 'Épargne', title: 'Épargne', icon: 'savings' },
+    { id: 'profile', label: 'Réglages', title: 'Réglages', icon: 'profile' }
   ];
 
   function esc(str) {
@@ -2679,18 +2851,21 @@ window.BudgetApp = (() => {
 
     const curTheme = BudgetThemes.getById(st.profile.theme || 'champagne');
     document.getElementById('btnThemeToggle').innerHTML = ico(curTheme.mode === 'dark' ? 'sun' : 'moon', 19);
-    document.getElementById('btnQuickAdd').innerHTML = ico('plus', 20);
+    const fab = document.getElementById('fabQuickAdd');
+    if (fab) fab.innerHTML = ico('plus', 24);
     document.getElementById('btnPrevMonth').innerHTML = ico('chevronLeft', 19);
     document.getElementById('btnNextMonth').innerHTML = ico('chevronRight', 19);
     document.getElementById('monthTitle').textContent = BudgetStore.formatMonthLabel(st.activeMonth);
 
-    const dock = document.getElementById('liquidDock');
-    dock.innerHTML = TAB_META.map((t) => `
-      <button class="dock-tab ${activeTab === t.id ? 'active' : ''}" onclick="BudgetApp.switchTab('${t.id}')">
-        ${ico(t.icon, 21)}
-        <span>${t.label}</span>
-      </button>
-    `).join('');
+    const topTabs = document.getElementById('liquidTopTabs');
+    if (topTabs) {
+      topTabs.innerHTML = TAB_META.map((t) => `
+        <button class="top-tab-btn ${activeTab === t.id ? 'active' : ''}" onclick="BudgetApp.switchTab('${t.id}')">
+          ${ico(t.icon, 20)}
+          <span>${t.label}</span>
+        </button>
+      `).join('');
+    }
 
     updateSaveLine(st.updatedAt);
   }
@@ -2706,7 +2881,7 @@ window.BudgetApp = (() => {
   function switchTab(tab) {
     activeTab = tab;
     const meta = TAB_META.find((t) => t.id === tab) || TAB_META[0];
-    document.getElementById('pageHeading').textContent = meta.label;
+    document.getElementById('pageHeading').textContent = meta.title || meta.label;
     document.getElementById('monthBar').style.display = (tab === 'profile' || tab === 'savings') ? 'none' : 'flex';
 
     document.querySelectorAll('.view-panel').forEach((p) => p.classList.remove('active'));
@@ -3838,6 +4013,17 @@ window.BudgetApp = (() => {
   /* ---- INIT ---- */
 
   function init() {
+    // Hard-block pinch-zoom and double-tap zoom on iPhone Safari / iOS PWA
+    document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+    document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+    document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
+    let lastTouchEnd = 0;
+    document.addEventListener('touchend', (e) => {
+      const now = Date.now();
+      if (now - lastTouchEnd <= 300) e.preventDefault();
+      lastTouchEnd = now;
+    }, { passive: false });
+
     const st = BudgetStore.getState();
     BudgetThemes.apply(st.profile.theme || 'champagne');
     BudgetStore.onSave((iso) => updateSaveLine(iso));
