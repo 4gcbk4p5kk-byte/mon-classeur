@@ -910,7 +910,7 @@ body {
 .alert-banner.ok { background: var(--success-soft); color: var(--success); border: 1px solid rgba(45,138,98,0.22); }
 
 /* ==========================================================================
-   ENVELOPES BINDER (LE CLASSEUR BUDGÉTAIRE LIQUID GLASS)
+   LUXURY LIQUID GLASS BUDGET ENVELOPES (CLASSEUR A6 ZIPPÉ HAUTE COUTURE)
    ========================================================================== */
 
 .envelopes-toolbar {
@@ -924,53 +924,127 @@ body {
 
 .envelopes-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(272px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(286px, 1fr));
+  gap: 18px;
 }
 
-/* Realistic Translucent Zippered Binder Envelope Pouch (with delicate pretty color wash!) */
+/* Realistic Translucent Frosted PVC Zippered Binder Pouch */
 .envelope-pouch {
   position: relative;
   cursor: pointer;
-  padding: 18px 18px 16px 24px;
-  border-radius: 24px;
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--env-color, var(--accent)) 13%, var(--glass-bg)) 0%,
-    var(--glass-bg) 58%,
-    color-mix(in srgb, var(--env-color, var(--accent)) 8%, var(--glass-bg)) 100%
-  );
-  backdrop-filter: blur(28px) saturate(195%);
-  -webkit-backdrop-filter: blur(28px) saturate(195%);
-  border: 1px solid color-mix(in srgb, var(--env-color, var(--accent)) 28%, var(--glass-border));
+  padding: 26px 20px 18px 32px;
+  border-radius: 26px;
+  background:
+    radial-gradient(circle at 88% 18%, color-mix(in srgb, var(--env-color, var(--accent)) 22%, transparent) 0%, transparent 56%),
+    linear-gradient(
+      148deg,
+      color-mix(in srgb, var(--env-color, var(--accent)) 15%, var(--glass-bg-strong)) 0%,
+      var(--glass-bg) 52%,
+      color-mix(in srgb, var(--env-color, var(--accent)) 12%, var(--glass-bg)) 100%
+    );
+  backdrop-filter: blur(30px) saturate(200%);
+  -webkit-backdrop-filter: blur(30px) saturate(200%);
+  border: 1.5px solid color-mix(in srgb, var(--env-color, var(--accent)) 32%, var(--glass-border));
   box-shadow:
-    0 12px 32px -10px var(--shadow-color),
-    inset 0 1px 0 rgba(255,255,255,0.68),
-    inset 0 -1px 0 var(--glass-border-soft);
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
+    0 18px 40px -14px color-mix(in srgb, var(--env-color, var(--accent)) 26%, var(--shadow-color)),
+    0 4px 12px -4px var(--shadow-color),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.82),
+    inset 0 -1px 0 color-mix(in srgb, var(--env-color, var(--accent)) 18%, transparent);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.25s ease;
   overflow: hidden;
+  isolation: isolate;
+}
+
+[data-mode="dark"] .envelope-pouch {
+  box-shadow:
+    0 20px 44px -12px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 color-mix(in srgb, var(--env-color, var(--accent)) 20%, transparent);
+}
+
+/* Glossy diagonal glass reflection across the pouch */
+.envelope-pouch::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    118deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.12) 26%,
+    rgba(255, 255, 255, 0.0) 48%,
+    rgba(255, 255, 255, 0.18) 88%,
+    rgba(255, 255, 255, 0.36) 100%
+  );
+  opacity: 0.65;
+  pointer-events: none;
+  z-index: 1;
+}
+
+[data-mode="dark"] .envelope-pouch::before {
+  opacity: 0.18;
+}
+
+.envelope-pouch > * {
+  position: relative;
+  z-index: 2;
 }
 
 .envelope-pouch:hover {
-  transform: translateY(-3px);
+  transform: translateY(-5px) scale(1.01);
+  border-color: color-mix(in srgb, var(--env-color, var(--accent)) 54%, var(--glass-border));
   box-shadow:
-    0 18px 40px -10px var(--shadow-strong),
-    inset 0 1px 0 rgba(255,255,255,0.75);
+    0 24px 48px -14px color-mix(in srgb, var(--env-color, var(--accent)) 36%, var(--shadow-strong)),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.90);
 }
 
 .envelope-pouch:active {
   transform: scale(0.985);
 }
 
-/* Subtle top zipper track */
+/* Soft translucent liquid-fill backdrop inside the pouch */
+.envelope-liquid-bg {
+  position: absolute !important;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--fill-pct, 50%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--env-color, var(--accent)) 14%, transparent) 0%,
+    color-mix(in srgb, var(--env-color, var(--accent)) 22%, transparent) 100%
+  );
+  border-top: 1px solid color-mix(in srgb, var(--env-color, var(--accent)) 22%, rgba(255,255,255,0.45));
+  pointer-events: none;
+  z-index: 0 !important;
+  transition: height 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Realistic double-track PVC zipper rail + metallic pull slider */
 .envelope-zipper {
-  position: absolute;
+  position: absolute !important;
   top: 0;
   left: 0;
   right: 0;
-  height: 7px;
-  background: linear-gradient(90deg, transparent 0%, var(--env-color, var(--accent)) 18%, var(--env-color, var(--accent)) 82%, transparent 100%);
-  opacity: 0.42;
+  height: 14px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--env-color, var(--accent)) 24%, rgba(255,255,255,0.5)) 0%,
+    color-mix(in srgb, var(--env-color, var(--accent)) 10%, transparent) 100%
+  );
+  border-bottom: 1.5px dashed color-mix(in srgb, var(--env-color, var(--accent)) 34%, rgba(255,255,255,0.65));
+  pointer-events: none;
+  z-index: 3 !important;
+}
+
+.envelope-zipper::before {
+  content: '';
+  position: absolute;
+  left: 24px;
+  right: 18px;
+  top: 5px;
+  height: 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--env-color, var(--accent)) 45%, rgba(255,255,255,0.7));
 }
 
 .envelope-zipper::after {
@@ -978,35 +1052,58 @@ body {
   position: absolute;
   right: 22px;
   top: 2px;
-  width: 24px;
-  height: 6px;
-  border-radius: 4px;
-  background: var(--env-color, var(--accent));
-  opacity: 0.9;
-  box-shadow: 0 2px 5px rgba(0,0,0,0.18);
+  width: 28px;
+  height: 10px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #fff 0%, color-mix(in srgb, var(--env-color, var(--accent)) 75%, white) 45%, var(--env-color, var(--accent)) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18), inset 0 1px 1px rgba(255, 255, 255, 0.9);
 }
 
-/* Subtle A6 Binder Punch Holes on Left Margin */
-.binder-holes {
-  position: absolute;
-  left: 8px;
-  top: 22px;
-  bottom: 22px;
-  width: 8px;
+/* Authentic A6 6-Ring Binder Margin & Metallic Punched Holes */
+.binder-strip {
+  position: absolute !important;
+  left: 0;
+  top: 14px;
+  bottom: 0;
+  width: 22px;
+  background: linear-gradient(90deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.06) 100%);
+  border-right: 1px solid color-mix(in srgb, var(--env-color, var(--accent)) 18%, var(--glass-border-soft));
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  align-items: center;
+  justify-content: space-evenly;
+  padding: 10px 0;
   pointer-events: none;
-  opacity: 0.34;
+  z-index: 3 !important;
 }
 
-.binder-holes span {
-  width: 7px;
-  height: 7px;
+.binder-strip span {
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: var(--bg-base);
-  border: 1px solid var(--glass-border-soft);
-  box-shadow: inset 0 1px 2px rgba(0,0,0,0.22);
+  border: 1.5px solid color-mix(in srgb, var(--env-color, var(--accent)) 36%, rgba(255,255,255,0.8));
+  box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.22), 0 1px 0 rgba(255,255,255,0.65);
+}
+
+/* Subtle stylized cash banknote peeking inside cash envelopes */
+.pouch-cash-peek {
+  position: absolute !important;
+  right: 14px;
+  top: 22px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: color-mix(in srgb, var(--env-color, var(--accent)) 85%, var(--text-primary));
+  background: color-mix(in srgb, var(--env-color, var(--accent)) 14%, var(--glass-bg-strong));
+  border: 1px solid color-mix(in srgb, var(--env-color, var(--accent)) 30%, rgba(255,255,255,0.7));
+  box-shadow: 0 4px 10px -4px rgba(0,0,0,0.12);
+  transform: rotate(3deg);
+  pointer-events: none;
+  z-index: 2 !important;
 }
 
 .env-header {
@@ -1014,56 +1111,60 @@ body {
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
+  padding-right: 46px;
 }
 
 .env-title-wrap {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
 }
 
 .env-icon-badge {
-  width: 44px;
-  height: 44px;
-  border-radius: 15px;
+  width: 48px;
+  height: 48px;
+  border-radius: 17px;
   display: grid;
   place-items: center;
-  font-size: 1.35rem;
+  font-size: 1.45rem;
   flex-shrink: 0;
-  background: color-mix(in srgb, var(--env-color, var(--accent)) 18%, transparent);
-  border: 1px solid color-mix(in srgb, var(--env-color, var(--accent)) 32%, transparent);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.45);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--env-color, var(--accent)) 26%, rgba(255,255,255,0.85)), color-mix(in srgb, var(--env-color, var(--accent)) 14%, transparent));
+  border: 1.5px solid color-mix(in srgb, var(--env-color, var(--accent)) 42%, rgba(255,255,255,0.85));
+  box-shadow:
+    0 10px 22px -8px color-mix(in srgb, var(--env-color, var(--accent)) 55%, transparent),
+    inset 0 1.5px 1px rgba(255,255,255,0.75);
 }
 
 .env-name {
-  font-size: 0.98rem;
+  font-size: 1.02rem;
   font-weight: 800;
   color: var(--text-primary);
-  line-height: 1.2;
+  line-height: 1.22;
+  letter-spacing: -0.01em;
 }
 
 .env-tags {
   display: flex;
   align-items: center;
   gap: 5px;
-  margin-top: 3px;
+  margin-top: 4px;
   flex-wrap: wrap;
 }
 
 .env-mini-tag {
-  font-size: 0.68rem;
+  font-size: 0.67rem;
   font-weight: 700;
-  padding: 2px 8px;
+  padding: 2.5px 8.5px;
   border-radius: var(--radius-pill);
-  background: var(--glass-bg-subtle);
+  background: var(--glass-bg-strong);
   color: var(--text-secondary);
-  border: 1px solid var(--glass-border-soft);
+  border: 1px solid color-mix(in srgb, var(--env-color, var(--accent)) 22%, var(--glass-border-soft));
 }
 
 .env-remaining-wrap {
-  margin: 4px 0 10px;
+  margin: 6px 0 11px;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -1071,9 +1172,11 @@ body {
 }
 
 .env-remaining {
-  font-size: 1.62rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-family: var(--font-serif);
+  font-size: 2.1rem;
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.01em;
   color: var(--text-primary);
 }
 
@@ -1083,8 +1186,162 @@ body {
 
 .env-budget-cap {
   font-size: 0.78rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text-secondary);
+  background: var(--glass-bg-strong);
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--glass-border-soft);
+}
+
+/* ==========================================================================
+   ACCOUNT AVATAR PILL, ACCOUNT SWITCHER & PIN LOCK SCREEN
+   ========================================================================== */
+
+.account-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 5px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 18px -6px var(--shadow-color), inset 0 1px 0 rgba(255,255,255,0.55);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.account-pill-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px -6px var(--shadow-strong);
+}
+
+.account-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 1rem;
+  color: #fff;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 1.5px solid rgba(255,255,255,0.85);
+  box-shadow: 0 4px 10px -3px rgba(0,0,0,0.2);
+}
+
+.account-avatar.lg {
+  width: 54px;
+  height: 54px;
+  font-size: 1.6rem;
+}
+
+.account-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.account-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 15px;
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg-subtle);
+  border: 1.5px solid var(--glass-border-soft);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.account-card-row:hover {
+  background: var(--glass-bg-strong);
+  transform: translateY(-1px);
+}
+
+.account-card-row.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* PIN Lock Screen Overlay */
+.pin-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: var(--bg-grad);
+  backdrop-filter: blur(36px);
+  -webkit-backdrop-filter: blur(36px);
+}
+
+.pin-overlay.open {
+  display: flex;
+}
+
+.pin-box {
+  width: 100%;
+  max-width: 360px;
+  padding: 28px 24px;
+  text-align: center;
+}
+
+.pin-dots {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin: 18px 0 22px;
+}
+
+.pin-dot {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  background: transparent;
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+
+.pin-dot.filled {
+  background: var(--accent);
+  transform: scale(1.12);
+}
+
+.pin-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  max-width: 248px;
+  margin: 0 auto;
+}
+
+.pin-key {
+  height: 58px;
+  border-radius: 20px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg-strong);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 1.32rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 16px -6px var(--shadow-color), inset 0 1px 0 rgba(255,255,255,0.6);
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.pin-key:active {
+  transform: scale(0.93);
+  background: var(--accent-soft);
 }
 
 /* Liquid fill progress bar */
@@ -1351,15 +1608,51 @@ body {
 
 .goals-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
 }
 
 .goal-card {
-  padding: 18px;
+  position: relative;
+  padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  background: linear-gradient(
+    148deg,
+    color-mix(in srgb, var(--goal-color, var(--accent)) 14%, var(--glass-bg-strong)) 0%,
+    var(--glass-bg) 56%,
+    color-mix(in srgb, var(--goal-color, var(--accent)) 9%, var(--glass-bg)) 100%
+  );
+  border-color: color-mix(in srgb, var(--goal-color, var(--accent)) 30%, var(--glass-border));
+}
+
+.goal-card.is-complete {
+  border-color: color-mix(in srgb, var(--success) 52%, var(--glass-border));
+}
+
+.goal-ring-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.goal-ring-wrap {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  flex-shrink: 0;
+}
+
+.goal-ring-pct {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--text-primary);
 }
 
 /* ==========================================================================
@@ -1594,9 +1887,9 @@ body {
   left: 50%;
   bottom: calc(12px + var(--safe-bottom));
   transform: translateX(-50%);
-  width: min(calc(100% - 24px), 520px);
+  width: min(calc(100% - 18px), 560px);
   height: 68px;
-  padding: 6px;
+  padding: 6px 4px;
   border-radius: 30px;
   background: var(--dock-bg);
   backdrop-filter: blur(32px) saturate(200%);
@@ -1606,8 +1899,8 @@ body {
     0 18px 42px -10px var(--shadow-strong),
     inset 0 1px 0 rgba(255,255,255,0.65);
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 4px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2px;
   z-index: 40;
 }
 
@@ -1762,6 +2055,59 @@ body {
 }
 
 /* Toast Notification */
+.quick-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.quick-chip {
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg-subtle);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+.quick-chip:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.quick-chip:active {
+  transform: scale(0.95);
+}
+
+.help-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: var(--radius-md);
+  background: var(--glass-bg-subtle);
+  border: 1px solid var(--glass-border-soft);
+}
+
+.help-step-num {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--accent-grad);
+  color: var(--accent-fg);
+  font-weight: 800;
+  font-size: 0.86rem;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
 .toast {
   position: fixed;
   top: calc(16px + var(--safe-top));

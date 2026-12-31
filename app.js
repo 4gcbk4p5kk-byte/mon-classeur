@@ -6,6 +6,7 @@
 window.BudgetApp = (() => {
   let activeTab = 'dashboard';
   let envelopeFilter = 'all';
+  let projectFilter = 'all';
   let historySearch = '';
   let historyEnvFilter = 'all';
   let tipsCategoryFilter = 'Tous';
@@ -203,15 +204,114 @@ window.BudgetApp = (() => {
 
     const summary = BudgetStore.getMonthSummary();
     const sub = summary.unallocated === 0
-      ? 'Budget Base Zéro parfaitement équilibré ✨'
+      ? 'Ton budget du mois est parfaitement équilibré ✨'
       : summary.unallocated > 0
-        ? `${fmt(summary.unallocated)} encore à placer dans tes enveloppes`
-        : `Attention : ${fmt(Math.abs(summary.unallocated))} budgétés en trop`;
+        ? `${fmt(summary.unallocated)} encore disponibles à ranger dans tes enveloppes`
+        : `Attention douce : ${fmt(Math.abs(summary.unallocated))} prévus en trop`;
     document.getElementById('greetingSub').textContent = sub;
 
     document.documentElement.setAttribute('data-comfort', st.profile.comfortFont ? 'large' : 'normal');
+    updateLightDarkButton();
+    updateAccountChrome();
     updateNotifBadge();
     updateSaveIndicators(st.lastSavedAt);
+  }
+
+  function updateLightDarkButton() {
+    const btn = document.getElementById('btnLightDark');
+    if (!btn) return;
+    const curTheme = BudgetThemes.getById(BudgetStore.getState().profile.theme || 'rose-blush');
+    const isDark = curTheme.mode === 'dark';
+    btn.textContent = isDark ? '☀️' : '🌙';
+    btn.title = isDark ? 'Passer en Mode Clair' : 'Passer en Mode Sombre';
+  }
+
+  function toggleLightDark() {
+    const st = BudgetStore.getState();
+    const curTheme = BudgetThemes.getById(st.profile.theme || 'rose-blush');
+    let nextId;
+    if (curTheme.mode === 'dark') {
+      nextId = st.profile.lastLightTheme || 'rose-blush';
+      BudgetStore.updateProfile({ lastDarkTheme: curTheme.id, theme: nextId });
+    } else {
+      nextId = st.profile.lastDarkTheme || 'prune-nuit';
+      BudgetStore.updateProfile({ lastLightTheme: curTheme.id, theme: nextId });
+    }
+    const applied = BudgetThemes.apply(nextId);
+    renderAll();
+    showToast(applied.mode === 'light' ? `☀️ Mode Clair activé (${applied.name})` : `🌙 Mode Sombre activé (${applied.name})`);
+  }
+
+  function openHelpGuideModal() {
+    openModal(`
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">🌸 Mode d’emploi super facile</div>
+          <div class="item-sub">4 gestes simples pour gérer ton budget sans prise de tête</div>
+        </div>
+        <button class="modal-close" onclick="BudgetApp.closeModal()">✕</button>
+      </div>
+
+      <div class="list-stack" style="margin-bottom:16px">
+        <div class="help-step">
+          <div class="help-step-num">1</div>
+          <div>
+            <div class="item-name">Note tes revenus &amp; charges fixes</div>
+            <div class="item-sub">Dans l’onglet <strong>📋 Budget</strong>, mets ton salaire et tes factures fixes (loyer, électricité…). L’app calcule toute seule ce qu’il te reste à vivre !</div>
+          </div>
+        </div>
+        <div class="help-step">
+          <div class="help-step-num">2</div>
+          <div>
+            <div class="item-name">Remplis tes jolies enveloppes</div>
+            <div class="item-sub">Dans <strong>✉️ Enveloppes</strong>, choisis combien tu mets pour les Courses, l’Essence, les Sorties… Le bouton <strong>🏧 Retrait billets</strong> te dit même exactement quels billets retirer à la banque !</div>
+          </div>
+        </div>
+        <div class="help-step">
+          <div class="help-step-num">3</div>
+          <div>
+            <div class="item-name">Note chaque dépense en 2 clics</div>
+            <div class="item-sub">Clique sur <strong>« 💸 Noter une dépense »</strong>, choisis un montant rapide (5 €, 10 €, 20 €…) et ton enveloppe se met à jour toute seule. Tout est enregistré automatiquement !</div>
+          </div>
+        </div>
+        <div class="help-step">
+          <div class="help-step-num">4</div>
+          <div>
+            <div class="item-name">Réalise tes projets &amp; défis</div>
+            <div class="item-sub">Suis tes envies dans <strong>🎯 Mes Projets</strong> et coche des petites cases dans <strong>🌸 Défis Épargne</strong> pour économiser en t’amusant !</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-primary" style="flex:1" onclick="BudgetApp.closeModal()">C’est compris, merci ! ✨</button>
+        <button class="btn btn-glass" onclick="BudgetApp.closeModal();BudgetApp.toggleComfortFont()">🔍 Agrandir les textes</button>
+      </div>
+    `);
+  }
+
+  function renderAvatarInner(acc) {
+    if (acc.avatarPhoto) {
+      return `<img src="${esc(acc.avatarPhoto)}" alt="${esc(acc.name)}" />`;
+    }
+    return esc(acc.avatar || '🌸');
+  }
+
+  function updateAccountChrome() {
+    const acc = BudgetStore.getActiveAccount();
+    if (!acc) return;
+    const lockTag = acc.pin ? ' 🔒' : '';
+    const topAv = document.getElementById('topAvatar');
+    const topNm = document.getElementById('topAccName');
+    const sideAv = document.getElementById('sideAvatar');
+    const sideNm = document.getElementById('sideAccName');
+    const sideSub = document.getElementById('sideAccSub');
+
+    if (topAv) { topAv.style.background = acc.avatarColor || '#D46A8E'; topAv.innerHTML = renderAvatarInner(acc); }
+    if (topNm) topNm.textContent = `${acc.name}${lockTag}`;
+    if (sideAv) { sideAv.style.background = acc.avatarColor || '#D46A8E'; sideAv.innerHTML = renderAvatarInner(acc); }
+    if (sideNm) sideNm.textContent = `${acc.name}${lockTag}`;
+    if (sideSub) sideSub.textContent = acc.email || (acc.pin ? 'Protégé par code PIN' : `${BudgetStore.getAccounts().length} compte(s)`);
   }
 
   function renderAll() {
@@ -223,6 +323,7 @@ window.BudgetApp = (() => {
     if (activeTab === 'dashboard') renderDashboard();
     else if (activeTab === 'envelopes') renderEnvelopes();
     else if (activeTab === 'planner') renderPlanner();
+    else if (activeTab === 'projects') renderProjects();
     else if (activeTab === 'savings') renderSavings();
     else if (activeTab === 'settings') renderSettings();
   }
@@ -297,13 +398,13 @@ window.BudgetApp = (() => {
 
     // Zero-based budget badge
     let zbbClass = 'ok';
-    let zbbText = '✓ Budget Base Zéro équilibré';
+    let zbbText = '✓ Tout ton budget est bien réparti';
     if (sum.unallocated > 0.01) {
       zbbClass = 'warn';
-      zbbText = `✨ ${fmt(sum.unallocated)} à répartir dans tes enveloppes`;
+      zbbText = `✨ ${fmt(sum.unallocated)} encore à placer dans tes enveloppes`;
     } else if (sum.unallocated < -0.01) {
       zbbClass = 'danger';
-      zbbText = `⚠️ ${fmt(Math.abs(sum.unallocated))} budgétés au-dessus des revenus`;
+      zbbText = `⚠️ ${fmt(Math.abs(sum.unallocated))} prévus au-dessus de tes revenus`;
     }
 
     // Stacked bar proportions (pretty harmonious colors!)
@@ -398,9 +499,9 @@ window.BudgetApp = (() => {
         </div>
 
         <div class="quick-actions-row">
-          <button class="btn btn-primary" onclick="BudgetApp.openQuickTxModal('expense')">− Noter une dépense</button>
+          <button class="btn btn-primary" onclick="BudgetApp.openQuickTxModal('expense')">💸 Noter une dépense</button>
           <button class="btn btn-glass" onclick="BudgetApp.openQuickTxModal('deposit')">＋ Remplir une enveloppe</button>
-          <button class="btn btn-glass" onclick="BudgetApp.openTransferModal()">⇄ Transférer</button>
+          <button class="btn btn-glass" onclick="BudgetApp.switchTab('projects')">🎯 Mes Projets</button>
           <button class="btn btn-glass" onclick="BudgetApp.openATMModal()">🏧 Retrait billets</button>
         </div>
       </div>
@@ -410,10 +511,10 @@ window.BudgetApp = (() => {
         <div class="glass-card card-pad">
           <div class="section-header" style="margin-top:0">
             <div>
-              <div class="section-title">⚖️ Méthode Base Zéro</div>
-              <div class="section-subtitle">Chaque euro a une mission précise</div>
+              <div class="section-title">⚖️ Mon Budget du Mois</div>
+              <div class="section-subtitle">Vue simple : factures, quotidien et épargne</div>
             </div>
-            <button class="btn btn-soft btn-xs" onclick="BudgetApp.switchTab('planner')">Ajuster</button>
+            <button class="btn btn-soft btn-xs" onclick="BudgetApp.switchTab('planner')">Modifier</button>
           </div>
           <div class="zbb-bar-wrap">
             <div class="zbb-progress-track">
@@ -505,11 +606,16 @@ window.BudgetApp = (() => {
     const fillClass = st.status === 'danger' ? 'is-danger' : st.status === 'warn' ? 'is-warn' : '';
     const modeLabel = env.mode === 'cash' ? '💵 Espèces' : '💳 Virtuel';
     const typeLabel = env.type === 'savings' ? '🌸 Épargne' : 'Quotidien';
+    const cashPeek = env.mode === 'cash'
+      ? (st.remaining > 0 ? `💵 ${Math.round(st.remaining)} ${esc(BudgetStore.getState().profile.currency || '€')}` : '💵 Vide')
+      : '💳 Carte';
 
     return `
-      <article class="envelope-pouch" style="--env-color:${esc(env.color)}" onclick="BudgetApp.openEnvelopeDetail('${env.id}')">
-        <div class="envelope-zipper"></div>
-        <div class="binder-holes" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <article class="envelope-pouch" style="--env-color:${esc(env.color)};--fill-pct:${Math.max(10, Math.round(fillPct * 0.62))}%" onclick="BudgetApp.openEnvelopeDetail('${env.id}')">
+        <div class="envelope-liquid-bg" aria-hidden="true"></div>
+        <div class="envelope-zipper" aria-hidden="true"></div>
+        <div class="binder-strip" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="pouch-cash-peek" aria-hidden="true">${cashPeek}</div>
 
         <div class="env-header">
           <div class="env-title-wrap">
@@ -534,7 +640,7 @@ window.BudgetApp = (() => {
         </div>
 
         <div class="env-footer">
-          <span class="env-meta-pct">${env.type === 'savings' ? `${st.txCount} mouv.` : `${st.percentUsed}% utilisé`}</span>
+          <span class="env-meta-pct">${env.type === 'savings' ? `${st.txCount} mouv. • Tracker →` : `${st.percentUsed}% utilisé • Tracker →`}</span>
           <div class="env-quick-btns" onclick="event.stopPropagation()">
             <button class="env-mini-btn spend" onclick="BudgetApp.openQuickTxModal('expense', '${env.id}')">− Dépenser</button>
             <button class="env-mini-btn stuff" onclick="BudgetApp.openQuickTxModal('deposit', '${env.id}')">＋</button>
@@ -733,7 +839,155 @@ window.BudgetApp = (() => {
   }
 
   /* ==========================================================================
-     VIEW 4 : ÉPARGNE, DÉFIS & CONSEILS ÉCONOMIES
+     VIEW 4 : MES PROJETS (ONGLET DÉDIÉ)
+     ========================================================================== */
+
+  function buildGoalRingSVG(pct, color) {
+    const r = 27;
+    const circ = 2 * Math.PI * r;
+    const dash = `${(Math.min(100, Math.max(0, pct)) / 100) * circ} ${circ}`;
+    return `
+      <svg viewBox="0 0 68 68" width="68" height="68">
+        <circle cx="34" cy="34" r="${r}" fill="none" stroke="var(--glass-border-soft)" stroke-width="6.5" />
+        <circle cx="34" cy="34" r="${r}" fill="none" stroke="${esc(color)}" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="${dash}" transform="rotate(-90 34 34)" />
+      </svg>
+    `;
+  }
+
+  function renderProjects() {
+    const container = document.getElementById('view-projects');
+    const st = BudgetStore.getState();
+    const goals = st.goals || [];
+
+    const totalSaved = goals.reduce((s, g) => s + (Number(g.current) || 0), 0);
+    const totalTarget = goals.reduce((s, g) => s + (Number(g.target) || 0), 0);
+    const globalPct = totalTarget > 0 ? Math.min(100, Math.round((totalSaved / totalTarget) * 100)) : 0;
+    const doneCount = goals.filter((g) => g.target > 0 && g.current >= g.target).length;
+
+    const filtered = goals.filter((g) => {
+      const isDone = g.target > 0 && g.current >= g.target;
+      if (projectFilter === 'active') return !isDone;
+      if (projectFilter === 'done') return isDone;
+      if (projectFilter !== 'all') return (g.category || 'Personnel') === projectFilter;
+      return true;
+    });
+
+    const filters = [
+      { id: 'all', label: `Tous (${goals.length})` },
+      { id: 'active', label: `🌱 En cours (${goals.length - doneCount})` },
+      { id: 'done', label: `🎉 Atteints (${doneCount})` },
+      { id: 'Vacances', label: '☀️ Vacances' },
+      { id: 'Maison', label: '🏡 Maison' },
+      { id: 'Famille', label: '💛 Famille' },
+      { id: 'Sécurité', label: '🛡️ Sécurité' }
+    ];
+
+    container.innerHTML = `
+      <!-- HERO PROJECTS SUMMARY -->
+      <div class="glass-card card-pad" style="margin-bottom:16px">
+        <div class="envelopes-toolbar" style="margin-bottom:14px">
+          <div>
+            <div class="hero-label">Mes Projets &amp; Rêves</div>
+            <div style="font-family:var(--font-serif);font-size:2.4rem;line-height:1.05;margin-top:3px" class="tabular">
+              ${fmt(totalSaved)}
+              <span style="font-family:var(--font-sans);font-size:0.86rem;font-weight:700;color:var(--text-secondary)"> / ${fmt(totalTarget)}</span>
+            </div>
+            <div class="section-subtitle" style="margin-top:4px">
+              ${goals.length ? `${globalPct}% de tes projets financés ✨ Chaque euro te rapproche de tes envies !` : 'Crée ton premier projet (Vacances, Maison, Voiture, Cadeaux…) !'}
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-glass btn-sm" onclick="BudgetApp.switchTab('savings')">🌸 Voir mes défis</button>
+            <button class="btn btn-primary btn-sm" onclick="BudgetApp.openAddGoalModal()">＋ Nouveau projet</button>
+          </div>
+        </div>
+
+        <div class="liquid-progress" style="margin-bottom:0">
+          <div class="liquid-fill" style="width:${globalPct}%;--env-color:#4E9A74"></div>
+        </div>
+      </div>
+
+      <!-- FILTER CHIPS -->
+      <div class="chip-bar" style="margin-bottom:16px">
+        ${filters.map((f) => `
+          <button class="filter-chip ${projectFilter === f.id ? 'active' : ''}" onclick="BudgetApp.setProjectFilter('${f.id}')">${esc(f.label)}</button>
+        `).join('')}
+      </div>
+
+      ${filtered.length ? `
+        <div class="goals-grid">
+          ${filtered.map((g) => {
+            const pct = g.target > 0 ? Math.min(100, Math.round((g.current / g.target) * 100)) : 0;
+            const remaining = Math.max(0, Math.round((g.target - g.current) * 100) / 100);
+            const isComplete = g.target > 0 && g.current >= g.target;
+            const col = g.color || '#4E9A74';
+
+            return `
+              <article class="glass-card goal-card ${isComplete ? 'is-complete' : ''}" style="--goal-color:${esc(col)}">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+                  <div style="display:flex;align-items:center;gap:11px;min-width:0">
+                    <div class="env-icon-badge" style="--env-color:${esc(col)}">${esc(g.emoji || '🎯')}</div>
+                    <div style="min-width:0">
+                      <div class="env-name">${esc(g.name)}</div>
+                      <div class="env-tags">
+                        <span class="env-mini-tag">${esc(g.category || 'Personnel')}</span>
+                        ${g.deadline ? `<span class="env-mini-tag">📅 ${esc(g.deadline)}</span>` : ''}
+                      </div>
+                    </div>
+                  </div>
+                  <div style="display:flex;gap:3px;flex-shrink:0">
+                    <button class="row-del-btn" onclick="BudgetApp.openAddGoalModal('${g.id}')" title="Modifier">✏️</button>
+                    <button class="row-del-btn" onclick="BudgetApp.deleteGoal('${g.id}')" title="Supprimer">✕</button>
+                  </div>
+                </div>
+
+                <div class="goal-ring-row">
+                  <div>
+                    <div style="font-family:var(--font-serif);font-size:2rem;line-height:1.05" class="tabular">${fmt(g.current)}</div>
+                    <div class="item-sub tabular" style="margin-top:3px">Objectif : <strong>${fmt(g.target)}</strong></div>
+                    <div class="item-sub" style="margin-top:4px;color:${isComplete ? 'var(--success)' : 'var(--text-secondary)'};font-weight:700">
+                      ${isComplete ? '🎉 Bravo ! Projet financé à 100 % !' : `Plus que ${fmt(remaining)} à réunir`}
+                    </div>
+                  </div>
+                  <div class="goal-ring-wrap">
+                    ${buildGoalRingSVG(pct, isComplete ? '#2D8A62' : col)}
+                    <div class="goal-ring-pct tabular">${pct}%</div>
+                  </div>
+                </div>
+
+                ${g.note ? `<div class="item-sub" style="padding:8px 11px;border-radius:12px;background:var(--glass-bg-subtle);border:1px solid var(--glass-border-soft)">📝 ${esc(g.note)}</div>` : ''}
+
+                <div class="liquid-progress" style="margin-bottom:2px">
+                  <div class="liquid-fill" style="width:${pct}%;--env-color:${esc(isComplete ? '#2D8A62' : col)}"></div>
+                </div>
+
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto">
+                  <button class="btn btn-success btn-xs" onclick="BudgetApp.addGoalFunds('${g.id}', 10, this)">+10 ${esc(st.profile.currency)}</button>
+                  <button class="btn btn-success btn-xs" onclick="BudgetApp.addGoalFunds('${g.id}', 25, this)">+25 ${esc(st.profile.currency)}</button>
+                  <button class="btn btn-success btn-xs" onclick="BudgetApp.addGoalFunds('${g.id}', 50, this)">+50 ${esc(st.profile.currency)}</button>
+                  <button class="btn btn-glass btn-xs" onclick="BudgetApp.openGoalCustomFund('${g.id}')">+ Autre</button>
+                </div>
+              </article>
+            `;
+          }).join('')}
+        </div>
+      ` : `
+        <div class="glass-card empty-state">
+          <div class="empty-ico">🎯</div>
+          <p>Aucun projet dans cette catégorie pour l’instant.</p>
+          <button class="btn btn-primary btn-sm" style="margin-top:12px" onclick="BudgetApp.openAddGoalModal()">＋ Créer un projet</button>
+        </div>
+      `}
+    `;
+  }
+
+  function setProjectFilter(f) {
+    projectFilter = f;
+    renderProjects();
+  }
+
+  /* ==========================================================================
+     VIEW 5 : DÉFIS ÉPARGNE (FAÇON MADAME BUDGET)
      ========================================================================== */
 
   function renderSavings() {
@@ -746,7 +1000,7 @@ window.BudgetApp = (() => {
       <div class="glass-card card-pad" style="margin-bottom:16px">
         <div class="envelopes-toolbar" style="margin-bottom:0">
           <div>
-            <div class="hero-label">Cagnotte Épargne &amp; Défis</div>
+            <div class="hero-label">Cagnotte Défis &amp; Épargne</div>
             <div style="font-family:var(--font-serif);font-size:2.3rem;line-height:1.05;margin-top:3px" class="tabular">
               ${fmt(sum.totalSavingsRemaining + sum.challengesSaved)}
             </div>
@@ -756,7 +1010,7 @@ window.BudgetApp = (() => {
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn btn-glass btn-sm" onclick="BudgetApp.openTipsModal()">💡 Astuces économies</button>
-            <button class="btn btn-glass btn-sm" onclick="BudgetApp.openAddGoalModal()">🎯 Nouvel objectif</button>
+            <button class="btn btn-glass btn-sm" onclick="BudgetApp.switchTab('projects')">🎯 Mes Projets (${st.goals.length})</button>
             <button class="btn btn-primary btn-sm" onclick="BudgetApp.openAddChallengeModal()">＋ Créer un défi</button>
           </div>
         </div>
@@ -805,56 +1059,6 @@ window.BudgetApp = (() => {
           </div>
         `;
       }).join('')}
-
-      <div class="section-header">
-        <div>
-          <div class="section-title">🎯 Mes Projets &amp; Objectifs</div>
-          <div class="section-subtitle">Suis tes grands projets avec fierté</div>
-        </div>
-        <button class="btn btn-glass btn-sm" onclick="BudgetApp.openAddGoalModal()">＋ Ajouter un projet</button>
-      </div>
-
-      ${st.goals.length ? `
-        <div class="goals-grid">
-          ${st.goals.map((g) => {
-            const pct = g.target > 0 ? Math.min(100, Math.round((g.current / g.target) * 100)) : 0;
-            return `
-              <div class="glass-card goal-card">
-                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-                  <div style="display:flex;align-items:center;gap:10px">
-                    <div class="env-icon-badge" style="--env-color:${esc(g.color)}">${esc(g.emoji)}</div>
-                    <div>
-                      <div class="env-name">${esc(g.name)}</div>
-                      <div class="item-sub">${g.deadline ? `Objectif : ${esc(g.deadline)}` : `${pct}% atteint`}</div>
-                    </div>
-                  </div>
-                  <button class="row-del-btn" onclick="BudgetApp.deleteGoal('${g.id}')" title="Supprimer">✕</button>
-                </div>
-
-                <div style="display:flex;justify-content:space-between;align-items:baseline">
-                  <span style="font-size:1.35rem;font-weight:800" class="tabular">${fmt(g.current)}</span>
-                  <span class="item-sub tabular">sur ${fmt(g.target)} (${pct}%)</span>
-                </div>
-
-                <div class="liquid-progress" style="margin-bottom:4px">
-                  <div class="liquid-fill" style="width:${pct}%;--env-color:${esc(g.color)}"></div>
-                </div>
-
-                <div style="display:flex;gap:6px;flex-wrap:wrap">
-                  <button class="btn btn-success btn-xs" onclick="BudgetApp.addGoalFunds('${g.id}', 10, this)">+10 ${esc(st.profile.currency)}</button>
-                  <button class="btn btn-success btn-xs" onclick="BudgetApp.addGoalFunds('${g.id}', 25, this)">+25 ${esc(st.profile.currency)}</button>
-                  <button class="btn btn-glass btn-xs" onclick="BudgetApp.openGoalCustomFund('${g.id}')">+ Autre</button>
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      ` : `
-        <div class="glass-card empty-state">
-          <div class="empty-ico">🎯</div>
-          <p>Ajoute un projet (Vacances, Maison, Voiture…) pour suivre ton avancée.</p>
-        </div>
-      `}
     `;
   }
 
@@ -914,8 +1118,12 @@ window.BudgetApp = (() => {
       <div class="glass-card card-pad" style="margin-bottom:16px">
         <div class="section-header" style="margin-top:0">
           <div>
-            <div class="section-title">🎨 12 Thèmes Liquid Glass</div>
-            <div class="section-subtitle">Choisis l’ambiance claire ou sombre qui te plaît le plus</div>
+            <div class="section-title">🎨 Mode Clair / Sombre &amp; 12 Thèmes Liquid Glass</div>
+            <div class="section-subtitle">Passe en mode clair ou sombre en un clic, puis choisis ta couleur préférée</div>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="btn ${BudgetThemes.getById(st.profile.theme).mode === 'light' ? 'btn-primary' : 'btn-glass'} btn-xs" onclick="BudgetApp.setLightMode()">☀️ Mode Clair</button>
+            <button class="btn ${BudgetThemes.getById(st.profile.theme).mode === 'dark' ? 'btn-primary' : 'btn-glass'} btn-xs" onclick="BudgetApp.setDarkMode()">🌙 Mode Sombre</button>
           </div>
         </div>
         <div class="themes-grid">
@@ -925,7 +1133,7 @@ window.BudgetApp = (() => {
                 ${t.swatch.map((c) => `<span class="theme-swatch-dot" style="background:${c}"></span>`).join('')}
               </div>
               <div class="theme-tile-name">${esc(t.name)}</div>
-              <div class="theme-tile-tag">${esc(t.tag)} • ${t.mode === 'dark' ? 'Sombre' : 'Clair'}</div>
+              <div class="theme-tile-tag">${esc(t.tag)} • ${t.mode === 'dark' ? '🌙 Sombre' : '☀️ Clair'}</div>
             </button>
           `).join('')}
         </div>
@@ -1073,6 +1281,394 @@ window.BudgetApp = (() => {
     const backdrop = document.getElementById('modalBackdrop');
     backdrop.classList.remove('open');
     backdrop.setAttribute('aria-hidden', 'true');
+  }
+
+  /* ==========================================================================
+     ACCOUNT SYSTEM, PROFILE SWITCHER & PIN LOCK SCREEN
+     ========================================================================== */
+
+  let newAccAvatar = '🌷';
+  let newAccColor = '#4E9A74';
+  let pinTargetAccountId = null;
+  let pinBuffer = '';
+
+  function openAccountModal(mode = 'overview') {
+    const accounts = BudgetStore.getAccounts();
+    const active = BudgetStore.getActiveAccount();
+
+    if (mode === 'create') {
+      newAccAvatar = '🌷';
+      newAccColor = '#4E9A74';
+      openModal(`
+        <div class="modal-header">
+          <div>
+            <div class="modal-title">✨ Créer un nouveau compte</div>
+            <div class="item-sub">Chaque compte possède son propre classeur, thème et épargne</div>
+          </div>
+          <button class="modal-close" onclick="BudgetApp.openAccountModal('overview')">‹</button>
+        </div>
+
+        <form class="form-grid" onsubmit="BudgetApp.submitCreateAccount(event)">
+          <input type="hidden" name="avatar" id="newAccAvatarVal" value="${esc(newAccAvatar)}" />
+          <input type="hidden" name="avatarColor" id="newAccColorVal" value="${esc(newAccColor)}" />
+
+          <div class="form-row-2">
+            <div class="field">
+              <label>Prénom ou nom du compte</label>
+              <input class="input" name="name" type="text" placeholder="Ex: Maman, Emma, Vacances…" required autofocus />
+            </div>
+            <div class="field">
+              <label>Email (facultatif)</label>
+              <input class="input" name="email" type="email" placeholder="exemple@mail.com" />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field">
+              <label>Code PIN secret (4 chiffres, facultatif)</label>
+              <input class="input" name="pin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="Ex: 1234" />
+            </div>
+            <div class="field">
+              <label>Démarrage</label>
+              <select class="select" name="withDemo">
+                <option value="0" selected>✨ Budget vierge prêt à remplir</option>
+                <option value="1">📋 Avec exemple pré-rempli</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Avatar du compte</label>
+            <div class="emoji-picker-row" id="accEmojiPicker">
+              ${BudgetStore.AVATAR_EMOJIS.map((em) => `
+                <button type="button" class="emoji-opt ${em === newAccAvatar ? 'active' : ''}" onclick="BudgetApp.pickAccEmoji('${em}', this)">${em}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Couleur de l’avatar</label>
+            <div class="color-picker-row" id="accColorPicker">
+              ${BudgetStore.ENVELOPE_COLORS.map((col) => `
+                <button type="button" class="color-opt ${col === newAccColor ? 'active' : ''}" style="background:${col}" onclick="BudgetApp.pickAccColor('${col}', this)"></button>
+              `).join('')}
+            </div>
+          </div>
+
+          <button class="btn btn-primary" type="submit">Créer et ouvrir ce compte ✨</button>
+        </form>
+      `);
+      return;
+    }
+
+    if (mode === 'edit') {
+      newAccAvatar = active.avatar || '🌸';
+      newAccColor = active.avatarColor || '#D46A8E';
+      openModal(`
+        <div class="modal-header">
+          <div class="modal-title">✏️ Modifier mon compte</div>
+          <button class="modal-close" onclick="BudgetApp.openAccountModal('overview')">‹</button>
+        </div>
+
+        <form class="form-grid" onsubmit="BudgetApp.submitEditAccount(event)">
+          <input type="hidden" name="avatar" id="newAccAvatarVal" value="${esc(newAccAvatar)}" />
+          <input type="hidden" name="avatarColor" id="newAccColorVal" value="${esc(newAccColor)}" />
+
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:4px">
+            <div class="account-avatar lg" style="background:${esc(active.avatarColor)}">${renderAvatarInner(active)}</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-glass btn-xs" onclick="document.getElementById('avatarPhotoInput').click()">📷 Choisir une photo</button>
+              ${active.avatarPhoto ? `<button type="button" class="btn btn-danger btn-xs" onclick="BudgetApp.clearAvatarPhoto()">Retirer la photo</button>` : ''}
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field">
+              <label>Prénom / Nom</label>
+              <input class="input" name="name" type="text" value="${esc(active.name)}" required />
+            </div>
+            <div class="field">
+              <label>Email (facultatif)</label>
+              <input class="input" name="email" type="email" value="${esc(active.email || '')}" placeholder="maman@exemple.fr" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Code PIN de protection (4 chiffres — laisser vide pour désactiver)</label>
+            <input class="input" name="pin" type="password" inputmode="numeric" maxlength="4" value="${esc(active.pin || '')}" placeholder="Aucun code PIN" />
+          </div>
+
+          <div class="field">
+            <label>Icône d’avatar</label>
+            <div class="emoji-picker-row" id="accEmojiPicker">
+              ${BudgetStore.AVATAR_EMOJIS.map((em) => `
+                <button type="button" class="emoji-opt ${em === newAccAvatar ? 'active' : ''}" onclick="BudgetApp.pickAccEmoji('${em}', this)">${em}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Couleur</label>
+            <div class="color-picker-row" id="accColorPicker">
+              ${BudgetStore.ENVELOPE_COLORS.map((col) => `
+                <button type="button" class="color-opt ${col === newAccColor ? 'active' : ''}" style="background:${col}" onclick="BudgetApp.pickAccColor('${col}', this)"></button>
+              `).join('')}
+            </div>
+          </div>
+
+          <button class="btn btn-primary" type="submit">Enregistrer mon compte ✓</button>
+        </form>
+      `);
+      return;
+    }
+
+    // Overview
+    openModal(`
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">👤 Mon Compte &amp; Profils</div>
+          <div class="item-sub">Gère ton profil, ton code PIN secret et tes comptes famille</div>
+        </div>
+        <button class="modal-close" onclick="BudgetApp.closeModal()">✕</button>
+      </div>
+
+      <!-- ACTIVE ACCOUNT CARD -->
+      <div class="glass-card card-pad" style="background:var(--glass-bg-subtle);margin-bottom:16px">
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+          <div class="account-avatar lg" style="background:${esc(active.avatarColor)}">${renderAvatarInner(active)}</div>
+          <div style="flex:1;min-width:140px">
+            <div style="font-size:1.15rem;font-weight:800">${esc(active.name)} ${active.pin ? '🔒' : ''}</div>
+            <div class="item-sub">${active.email ? esc(active.email) : 'Compte local sécurisé • Sauvegarde auto ✓'}</div>
+            <div class="item-sub" style="margin-top:2px">${active.pin ? 'Protégé par code PIN à 4 chiffres' : 'Aucun code PIN activé'}</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+          <button class="btn btn-primary btn-xs" onclick="BudgetApp.openAccountModal('edit')">✏️ Modifier / Code PIN</button>
+          ${active.pin ? `<button class="btn btn-glass btn-xs" onclick="BudgetApp.lockNow()">🔒 Verrouiller</button>` : ''}
+          <button class="btn btn-glass btn-xs" onclick="BudgetApp.downloadBackup()">💾 Exporter mes comptes</button>
+          <button class="btn btn-glass btn-xs" onclick="document.getElementById('importJsonInput').click()">📂 Importer</button>
+        </div>
+      </div>
+
+      <!-- ACCOUNTS LIST -->
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div class="section-title" style="font-size:0.92rem">👥 Comptes enregistrés (${accounts.length})</div>
+        <button class="btn btn-soft btn-xs" onclick="BudgetApp.openAccountModal('create')">＋ Nouveau compte</button>
+      </div>
+
+      <div class="list-stack">
+        ${accounts.map((a) => `
+          <div class="account-card-row ${a.id === active.id ? 'active' : ''}" onclick="BudgetApp.requestSwitchAccount('${a.id}')">
+            <div style="display:flex;align-items:center;gap:11px;min-width:0">
+              <div class="account-avatar" style="background:${esc(a.avatarColor)}">${renderAvatarInner(a)}</div>
+              <div style="min-width:0">
+                <div class="item-name">${esc(a.name)} ${a.pin ? '🔒' : ''}</div>
+                <div class="item-sub">${a.id === active.id ? 'Connecté actuellement ✓' : (a.email || 'Touche pour ouvrir ce classeur')}</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px" onclick="event.stopPropagation()">
+              ${a.id === active.id
+                ? `<span class="hero-badge ok" style="font-size:0.68rem">Actif</span>`
+                : `<button class="btn btn-glass btn-xs" onclick="BudgetApp.requestSwitchAccount('${a.id}')">Ouvrir</button>`
+              }
+              ${accounts.length > 1 ? `<button class="row-del-btn" onclick="BudgetApp.confirmDeleteAccount('${a.id}')" title="Supprimer ce compte">✕</button>` : ''}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `);
+  }
+
+  function pickAccEmoji(em, btn) {
+    newAccAvatar = em;
+    const inp = document.getElementById('newAccAvatarVal');
+    if (inp) inp.value = em;
+    document.querySelectorAll('#accEmojiPicker .emoji-opt').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function pickAccColor(col, btn) {
+    newAccColor = col;
+    const inp = document.getElementById('newAccColorVal');
+    if (inp) inp.value = col;
+    document.querySelectorAll('#accColorPicker .color-opt').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function submitCreateAccount(e) {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const acc = BudgetStore.createAccount({
+      name: fd.get('name'),
+      email: fd.get('email'),
+      avatar: fd.get('avatar'),
+      avatarColor: fd.get('avatarColor'),
+      pin: fd.get('pin') || '',
+      theme: BudgetStore.getState().profile.theme || 'rose-blush',
+      withDemo: fd.get('withDemo') === '1'
+    });
+    BudgetThemes.apply(BudgetStore.getState().profile.theme || 'rose-blush');
+    closeModal();
+    renderAll();
+    playGentleChime();
+    showToast(`Bienvenue ${acc.name} ! Ton nouveau compte est prêt ✨`);
+  }
+
+  function submitEditAccount(e) {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    BudgetStore.updateActiveAccount({
+      name: fd.get('name'),
+      email: fd.get('email'),
+      avatar: fd.get('avatar'),
+      avatarColor: fd.get('avatarColor'),
+      pin: fd.get('pin') || ''
+    });
+    renderAll();
+    openAccountModal('overview');
+    showToast('Compte enregistré ✓');
+  }
+
+  function clearAvatarPhoto() {
+    BudgetStore.updateActiveAccount({ avatarPhoto: '' });
+    renderAll();
+    openAccountModal('edit');
+  }
+
+  function requestSwitchAccount(accId) {
+    const active = BudgetStore.getActiveAccount();
+    if (active && active.id === accId) return;
+    const target = BudgetStore.getAccounts().find((a) => a.id === accId);
+    if (!target) return;
+    if (target.pin) {
+      closeModal();
+      openPinLock(target.id);
+    } else {
+      BudgetStore.switchAccount(accId);
+      BudgetThemes.apply(BudgetStore.getState().profile.theme || 'rose-blush');
+      closeModal();
+      renderAll();
+      showToast(`Connectée au compte « ${target.name} » ✨`);
+    }
+  }
+
+  function confirmDeleteAccount(accId) {
+    const target = BudgetStore.getAccounts().find((a) => a.id === accId);
+    if (!target) return;
+    if (!confirm(`Supprimer définitivement le compte « ${target.name} » et tout son budget ?`)) return;
+    BudgetStore.deleteAccount(accId);
+    BudgetThemes.apply(BudgetStore.getState().profile.theme || 'rose-blush');
+    renderAll();
+    openAccountModal('overview');
+    showToast('Compte supprimé');
+  }
+
+  function lockNow() {
+    const active = BudgetStore.getActiveAccount();
+    if (!active || !active.pin) {
+      showToast('Définis d’abord un code PIN à 4 chiffres dans « Modifier » 🔒');
+      return;
+    }
+    closeModal();
+    openPinLock(active.id);
+  }
+
+  function openPinLock(accountId) {
+    const acc = BudgetStore.getAccounts().find((a) => a.id === accountId);
+    if (!acc) return;
+    pinTargetAccountId = accountId;
+    pinBuffer = '';
+    renderPinOverlay(acc, '');
+    const overlay = document.getElementById('pinOverlay');
+    overlay.classList.add('open');
+    overlay.setAttribute('aria-hidden', 'false');
+  }
+
+  function renderPinOverlay(acc, errorMsg = '') {
+    const overlay = document.getElementById('pinOverlay');
+    const accounts = BudgetStore.getAccounts();
+    overlay.innerHTML = `
+      <div class="glass-card pin-box">
+        <div class="account-avatar lg" style="background:${esc(acc.avatarColor)};margin:0 auto 12px">${renderAvatarInner(acc)}</div>
+        <div style="font-family:var(--font-serif);font-size:1.75rem;line-height:1.1">Bonjour ${esc(acc.name)}</div>
+        <div class="item-sub" style="margin-top:4px">${errorMsg ? `<span style="color:var(--danger);font-weight:700">${esc(errorMsg)}</span>` : 'Entre ton code secret à 4 chiffres 🔒'}</div>
+
+        <div class="pin-dots">
+          ${[0, 1, 2, 3].map((i) => `<span class="pin-dot ${i < pinBuffer.length ? 'filled' : ''}"></span>`).join('')}
+        </div>
+
+        <div class="pin-keypad">
+          ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button class="pin-key" onclick="BudgetApp.pinPress('${n}')">${n}</button>`).join('')}
+          <button class="pin-key" style="font-size:0.9rem" onclick="BudgetApp.pinClear()">C</button>
+          <button class="pin-key" onclick="BudgetApp.pinPress('0')">0</button>
+          <button class="pin-key" style="font-size:1rem" onclick="BudgetApp.pinBack()">⌫</button>
+        </div>
+
+        ${accounts.length > 1 ? `
+          <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--glass-border-soft)">
+            <div class="item-sub" style="margin-bottom:8px">Ou changer de compte :</div>
+            <div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap">
+              ${accounts.filter((a) => a.id !== acc.id).map((other) => `
+                <button class="btn btn-glass btn-xs" onclick="BudgetApp.switchFromLock('${other.id}')">${esc(other.avatar)} ${esc(other.name)}</button>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
+
+  function pinPress(digit) {
+    if (pinBuffer.length >= 4) return;
+    pinBuffer += digit;
+    const acc = BudgetStore.getAccounts().find((a) => a.id === pinTargetAccountId);
+    if (!acc) return;
+
+    if (pinBuffer.length === 4) {
+      if (BudgetStore.verifyAccountPin(acc.id, pinBuffer)) {
+        BudgetStore.switchAccount(acc.id);
+        BudgetThemes.apply(BudgetStore.getState().profile.theme || 'rose-blush');
+        const overlay = document.getElementById('pinOverlay');
+        overlay.classList.remove('open');
+        overlay.setAttribute('aria-hidden', 'true');
+        renderAll();
+        playGentleChime();
+        showToast(`Bon retour ${acc.name} 🌸`);
+      } else {
+        pinBuffer = '';
+        renderPinOverlay(acc, 'Code incorrect, réessaie 💛');
+      }
+    } else {
+      renderPinOverlay(acc, '');
+    }
+  }
+
+  function pinBack() {
+    pinBuffer = pinBuffer.slice(0, -1);
+    const acc = BudgetStore.getAccounts().find((a) => a.id === pinTargetAccountId);
+    if (acc) renderPinOverlay(acc, '');
+  }
+
+  function pinClear() {
+    pinBuffer = '';
+    const acc = BudgetStore.getAccounts().find((a) => a.id === pinTargetAccountId);
+    if (acc) renderPinOverlay(acc, '');
+  }
+
+  function switchFromLock(accId) {
+    const target = BudgetStore.getAccounts().find((a) => a.id === accId);
+    if (!target) return;
+    if (target.pin) {
+      openPinLock(target.id);
+    } else {
+      BudgetStore.switchAccount(target.id);
+      BudgetThemes.apply(BudgetStore.getState().profile.theme || 'rose-blush');
+      const overlay = document.getElementById('pinOverlay');
+      overlay.classList.remove('open');
+      overlay.setAttribute('aria-hidden', 'true');
+      renderAll();
+      showToast(`Connectée au compte « ${target.name} » ✨`);
+    }
   }
 
   function openNotificationsModal() {
@@ -1338,17 +1934,23 @@ window.BudgetApp = (() => {
         <div class="form-row-2">
           <div class="field">
             <label>Montant (${esc(BudgetStore.getState().profile.currency)})</label>
-            <input class="input" name="amount" type="number" step="0.01" min="0.01" placeholder="Ex: 24,50" required autofocus />
+            <input class="input" id="txAmountInput" name="amount" type="number" step="0.01" min="0.01" placeholder="Ex: 24,50" required autofocus />
           </div>
           <div class="field">
             <label>Date</label>
             <input class="input" name="date" type="date" value="${BudgetStore.todayISO()}" required />
           </div>
         </div>
+        <div class="quick-chip-row" style="margin-top:-4px">
+          ${[5, 10, 20, 30, 50, 100].map((v) => `<button type="button" class="quick-chip" onclick="BudgetApp.fillTxAmount(${v})">${v} ${esc(BudgetStore.getState().profile.currency)}</button>`).join('')}
+        </div>
 
         <div class="field">
-          <label>Libellé</label>
-          <input class="input" name="label" type="text" placeholder="${isExp ? 'Ex: Boulangerie, Carrefour, Pharmacie…' : 'Ex: Ajout espèces, Monnaie rendue…'}" required />
+          <label>C’était pour quoi ?</label>
+          <input class="input" id="txLabelInput" name="label" type="text" placeholder="${isExp ? 'Ex: Boulangerie, Carrefour, Pharmacie…' : 'Ex: Ajout espèces, Monnaie rendue…'}" required />
+          <div class="quick-chip-row">
+            ${(isExp ? ['Courses', 'Boulangerie', 'Essence', 'Pharmacie', 'Café / Resto', 'Shopping'] : ['Remplissage mois', 'Monnaie rendue', 'Petit bonus']).map((lbl) => `<button type="button" class="quick-chip" onclick="BudgetApp.fillTxLabel('${lbl}')">${lbl}</button>`).join('')}
+          </div>
         </div>
 
         <div class="field">
@@ -1779,56 +2381,102 @@ window.BudgetApp = (() => {
     showToast('Nouveau défi créé ✨ Tu vas y arriver !');
   }
 
-  function openAddGoalModal() {
+  let goalFormColor = '#5288C8';
+
+  function openAddGoalModal(editId = '') {
+    const existing = editId ? BudgetStore.getState().goals.find((g) => g.id === editId) : null;
+    goalFormColor = existing ? (existing.color || '#5288C8') : '#5288C8';
+
     openModal(`
       <div class="modal-header">
-        <div class="modal-title">🎯 Nouvel objectif d’épargne</div>
+        <div class="modal-title">${existing ? '✏️ Modifier mon projet' : '🎯 Nouveau projet'}</div>
         <button class="modal-close" onclick="BudgetApp.closeModal()">✕</button>
       </div>
       <form class="form-grid" onsubmit="BudgetApp.submitGoal(event)">
+        <input type="hidden" name="id" value="${esc(existing?.id || '')}" />
+        <input type="hidden" name="color" id="goalColorVal" value="${esc(goalFormColor)}" />
+
         <div class="form-row-2">
           <div class="field">
             <label>Nom du projet</label>
-            <input class="input" name="name" type="text" placeholder="Ex: Voyage en Italie" required autofocus />
+            <input class="input" name="name" type="text" value="${esc(existing?.name || '')}" placeholder="Ex: Voyage en Italie, Nouveau canapé…" required autofocus />
           </div>
           <div class="field">
             <label>Emoji</label>
-            <input class="input" name="emoji" type="text" value="✈️" maxlength="4" />
+            <input class="input" name="emoji" type="text" value="${esc(existing?.emoji || '✈️')}" maxlength="4" />
           </div>
         </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label>Catégorie</label>
+            <select class="select" name="category">
+              ${['Vacances', 'Maison', 'Famille', 'Sécurité', 'Plaisir', 'Personnel'].map((c) => `
+                <option value="${c}" ${(existing?.category || 'Vacances') === c ? 'selected' : ''}>${c}</option>
+              `).join('')}
+            </select>
+          </div>
+          <div class="field">
+            <label>Échéance (facultatif)</label>
+            <input class="input" name="deadline" type="text" value="${esc(existing?.deadline || '')}" placeholder="Ex: Été 2027" />
+          </div>
+        </div>
+
         <div class="form-row-2">
           <div class="field">
             <label>Montant cible (${esc(BudgetStore.getState().profile.currency)})</label>
-            <input class="input" name="target" type="number" min="1" step="0.01" required />
+            <input class="input" name="target" type="number" min="1" step="0.01" value="${existing ? existing.target : ''}" required />
           </div>
           <div class="field">
             <label>Déjà épargné</label>
-            <input class="input" name="current" type="number" min="0" step="0.01" value="0" />
+            <input class="input" name="current" type="number" min="0" step="0.01" value="${existing ? existing.current : 0}" />
           </div>
         </div>
+
         <div class="field">
-          <label>Échéance (facultatif)</label>
-          <input class="input" name="deadline" type="text" placeholder="Ex: Été 2027" />
+          <label>Couleur du projet</label>
+          <div class="color-picker-row" id="goalColorPicker">
+            ${BudgetStore.ENVELOPE_COLORS.map((col) => `
+              <button type="button" class="color-opt ${col === goalFormColor ? 'active' : ''}" style="background:${col}" onclick="BudgetApp.pickGoalColor('${col}', this)"></button>
+            `).join('')}
+          </div>
         </div>
-        <button class="btn btn-primary" type="submit">Créer l’objectif</button>
+
+        <div class="field">
+          <label>Petite note / détails (facultatif)</label>
+          <input class="input" name="note" type="text" value="${esc(existing?.note || '')}" placeholder="Ex: Billets d’avion + hôtel + sorties" />
+        </div>
+
+        <button class="btn btn-primary" type="submit">${existing ? 'Enregistrer les modifications ✓' : 'Créer mon projet 🎯'}</button>
       </form>
     `);
+  }
+
+  function pickGoalColor(col, btn) {
+    goalFormColor = col;
+    const inp = document.getElementById('goalColorVal');
+    if (inp) inp.value = col;
+    document.querySelectorAll('#goalColorPicker .color-opt').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
   }
 
   function submitGoal(e) {
     e.preventDefault();
     const fd = new FormData(e.target);
     BudgetStore.addGoal({
+      id: fd.get('id') || undefined,
       name: fd.get('name'),
       emoji: fd.get('emoji'),
+      category: fd.get('category'),
       target: parseFloat(fd.get('target')) || 100,
       current: parseFloat(fd.get('current')) || 0,
-      color: BudgetStore.ENVELOPE_COLORS[Math.floor(Math.random() * BudgetStore.ENVELOPE_COLORS.length)],
-      deadline: fd.get('deadline')
+      color: fd.get('color') || '#5288C8',
+      deadline: fd.get('deadline'),
+      note: fd.get('note')
     });
     closeModal();
     renderAll();
-    showToast('Beau projet ajouté 🎯');
+    showToast(fd.get('id') ? 'Projet mis à jour ✓' : 'Beau projet ajouté 🎯');
   }
 
   function openGoalCustomFund(goalId) {
@@ -1886,10 +2534,15 @@ window.BudgetApp = (() => {
   function openThemePickerModal() {
     const st = BudgetStore.getState();
     const themes = BudgetThemes.getAll();
+    const curMode = BudgetThemes.getById(st.profile.theme).mode;
     openModal(`
       <div class="modal-header">
-        <div class="modal-title">🎨 Choisir un thème Liquid Glass</div>
+        <div class="modal-title">🎨 Mode Clair / Sombre &amp; Thèmes</div>
         <button class="modal-close" onclick="BudgetApp.closeModal()">✕</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:14px">
+        <button class="btn ${curMode === 'light' ? 'btn-primary' : 'btn-glass'} btn-sm" style="flex:1" onclick="BudgetApp.setLightMode(true)">☀️ Mode Clair</button>
+        <button class="btn ${curMode === 'dark' ? 'btn-primary' : 'btn-glass'} btn-sm" style="flex:1" onclick="BudgetApp.setDarkMode(true)">🌙 Mode Sombre</button>
       </div>
       <div class="themes-grid">
         ${themes.map((t) => `
@@ -1898,11 +2551,33 @@ window.BudgetApp = (() => {
               ${t.swatch.map((c) => `<span class="theme-swatch-dot" style="background:${c}"></span>`).join('')}
             </div>
             <div class="theme-tile-name">${esc(t.name)}</div>
-            <div class="theme-tile-tag">${esc(t.tag)} • ${t.mode === 'dark' ? 'Sombre' : 'Clair'}</div>
+            <div class="theme-tile-tag">${esc(t.tag)} • ${t.mode === 'dark' ? '🌙 Sombre' : '☀️ Clair'}</div>
           </button>
         `).join('')}
       </div>
     `);
+  }
+
+  function setLightMode(fromModal = false) {
+    const st = BudgetStore.getState();
+    const target = st.profile.lastLightTheme || 'rose-blush';
+    selectTheme(target, fromModal);
+  }
+
+  function setDarkMode(fromModal = false) {
+    const st = BudgetStore.getState();
+    const target = st.profile.lastDarkTheme || 'prune-nuit';
+    selectTheme(target, fromModal);
+  }
+
+  function fillTxAmount(val) {
+    const inp = document.getElementById('txAmountInput');
+    if (inp) { inp.value = val; inp.focus(); }
+  }
+
+  function fillTxLabel(lbl) {
+    const inp = document.getElementById('txLabelInput');
+    if (inp) inp.value = lbl;
   }
 
   /* ---- ACTIONS ---- */
@@ -1975,7 +2650,10 @@ window.BudgetApp = (() => {
 
   function selectTheme(id, fromModal = false) {
     const th = BudgetThemes.apply(id);
-    BudgetStore.updateProfile({ theme: id });
+    const patch = { theme: id };
+    if (th.mode === 'light') patch.lastLightTheme = id;
+    else patch.lastDarkTheme = id;
+    BudgetStore.updateProfile(patch);
     renderAll();
     if (fromModal) openThemePickerModal();
     showToast(`Thème « ${th.name} » activé et enregistré ✨`);
@@ -2154,6 +2832,35 @@ window.BudgetApp = (() => {
       e.target.value = '';
     });
 
+    // Avatar photo upload (compressed nicely into data URL so it saves cleanly in localStorage)
+    document.getElementById('avatarPhotoInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const size = 160;
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+          BudgetStore.updateActiveAccount({ avatarPhoto: dataUrl });
+          renderAll();
+          openAccountModal('edit');
+          showToast('Photo de profil enregistrée 🌸');
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
@@ -2163,17 +2870,43 @@ window.BudgetApp = (() => {
     setTimeout(checkScheduledNotification, 4000);
 
     renderAll();
+
+    // If active account has a 4-digit PIN lock, show PIN lock overlay on launch
+    const activeAcc = BudgetStore.getActiveAccount();
+    if (activeAcc && activeAcc.pin) {
+      openPinLock(activeAcc.id);
+    }
   }
 
   document.addEventListener('DOMContentLoaded', init);
 
   return {
     switchTab,
+    toggleLightDark,
+    setLightMode,
+    setDarkMode,
+    openHelpGuideModal,
+    fillTxAmount,
+    fillTxLabel,
     setEnvelopeFilter,
+    setProjectFilter,
     setHistorySearch,
     setHistoryEnv,
     nextTip,
     toggleNoSpendToday,
+    openAccountModal,
+    pickAccEmoji,
+    pickAccColor,
+    submitCreateAccount,
+    submitEditAccount,
+    clearAvatarPhoto,
+    requestSwitchAccount,
+    confirmDeleteAccount,
+    lockNow,
+    pinPress,
+    pinBack,
+    pinClear,
+    switchFromLock,
     openNotificationsModal,
     openTipsModal,
     requestBrowserNotifications,
@@ -2202,6 +2935,7 @@ window.BudgetApp = (() => {
     openAddChallengeModal,
     submitChallenge,
     openAddGoalModal,
+    pickGoalColor,
     submitGoal,
     openGoalCustomFund,
     submitGoalCustomFund,

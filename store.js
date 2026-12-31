@@ -1,13 +1,13 @@
 /* ==========================================================================
-   MON CLASSEUR — MOTEUR BUDGET, ENVELOPPES, CONSEILS, NOTIFS & DOUBLE SAUVEGARDE
+   MON CLASSEUR — MOTEUR MULTI-COMPTES, BUDGET, ENVELOPPES & DOUBLE SAUVEGARDE
    ========================================================================== */
 
 window.BudgetStore = (() => {
-  const STORAGE_KEY = 'mon_classeur_budget_v1';
+  const ACCOUNTS_KEY = 'mon_classeur_accounts_v2';
+  const LEGACY_KEY = 'mon_classeur_budget_v1';
   const IDB_NAME = 'MonClasseurBudgetDB';
   const IDB_STORE = 'backup';
 
-  // Palette douce, joyeuse & lumineuse pour le budget
   const ENVELOPE_COLORS = [
     '#4E9A74', // Sauge Émeraude
     '#D46A8E', // Rose Pivoine
@@ -26,6 +26,8 @@ window.BudgetStore = (() => {
     '🎄', '🏠', '🛡️', '👶', '🐾', '☕', '🎬', '💐',
     '🚗', '📚', '🎉', '💶'
   ];
+
+  const AVATAR_EMOJIS = ['🌸', '👑', '🌷', '🦋', '✨', '💛', '🌺', '🌿', '🧸', '🎀', '☀️', '💎'];
 
   const SAVING_TIPS = [
     { id: 't1', cat: 'Courses', emoji: '🛒', title: 'La liste + le ventre plein', text: 'Fais toujours tes courses après avoir mangé avec une liste précise : on évite jusqu’à 25 % d’achats impulsifs !' },
@@ -64,9 +66,7 @@ window.BudgetStore = (() => {
 
   function currentMonthKey() {
     const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, '0');
-    return `${y}-${m}`;
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   }
 
   function shiftMonthKey(monthKey, delta) {
@@ -83,10 +83,7 @@ window.BudgetStore = (() => {
 
   function todayISO() {
     const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   }
 
   function buildDefaultMonth(monthKey, withDemoTx = false) {
@@ -107,19 +104,23 @@ window.BudgetStore = (() => {
       envVacances, envCadeaux, envSecurite
     ];
 
-    const incomes = [
+    const incomes = withDemoTx ? [
       { id: uid('inc'), name: 'Salaire principal', amount: 2350, received: true, day: 1 },
       { id: uid('inc'), name: 'Allocations / Complément', amount: 220, received: true, day: 5 }
-    ];
+    ] : [];
 
-    const fixedBills = [
+    const fixedBills = withDemoTx ? [
       { id: uid('fix'), name: 'Loyer / Crédit maison', amount: 850, day: 5, paid: true },
       { id: uid('fix'), name: 'Électricité & Gaz', amount: 135, day: 8, paid: true },
       { id: uid('fix'), name: 'Internet & Mobile', amount: 58, day: 12, paid: true },
       { id: uid('fix'), name: 'Assurance Habitation & Auto', amount: 112, day: 15, paid: false },
       { id: uid('fix'), name: 'Mutuelle santé', amount: 75, day: 18, paid: false },
       { id: uid('fix'), name: 'Eau & Abonnements', amount: 60, day: 22, paid: false }
-    ];
+    ] : [];
+
+    if (!withDemoTx) {
+      envelopes.forEach((e) => { e.budgeted = 0; e.initialCarry = 0; });
+    }
 
     const transactions = [];
     const noSpendDays = [];
@@ -141,11 +142,11 @@ window.BudgetStore = (() => {
     return { incomes, fixedBills, envelopes, transactions, noSpendDays };
   }
 
-  function buildDefaultChallenges() {
+  function buildDefaultChallenges(withDemoProgress = true) {
     const cells5 = Array.from({ length: 30 }, (_, i) => ({
       amount: 5,
-      done: i < 7,
-      doneDate: i < 7 ? todayISO() : null
+      done: withDemoProgress && i < 7,
+      doneDate: withDemoProgress && i < 7 ? todayISO() : null
     }));
 
     const amounts500 = [
@@ -156,8 +157,8 @@ window.BudgetStore = (() => {
     ];
     const cells500 = amounts500.map((amt, i) => ({
       amount: amt,
-      done: i < 5,
-      doneDate: i < 5 ? todayISO() : null
+      done: withDemoProgress && i < 5,
+      doneDate: withDemoProgress && i < 5 ? todayISO() : null
     }));
 
     const amountsNoel = [
@@ -168,14 +169,14 @@ window.BudgetStore = (() => {
     ];
     const cellsNoel = amountsNoel.map((amt, i) => ({
       amount: amt,
-      done: i < 4,
-      doneDate: i < 4 ? todayISO() : null
+      done: withDemoProgress && i < 4,
+      doneDate: withDemoProgress && i < 4 ? todayISO() : null
     }));
 
     const cells52 = Array.from({ length: 52 }, (_, i) => ({
       amount: i + 1,
-      done: i < 4,
-      doneDate: i < 4 ? todayISO() : null
+      done: withDemoProgress && i < 4,
+      doneDate: withDemoProgress && i < 4 ? todayISO() : null
     }));
 
     return [
@@ -188,9 +189,9 @@ window.BudgetStore = (() => {
 
   function buildDefaultGoals() {
     return [
-      { id: uid('goal'), name: 'Vacances au soleil', emoji: '☀️', target: 1500, current: 420, color: '#5288C8', deadline: 'Juillet' },
-      { id: uid('goal'), name: 'Fonds de sérénité', emoji: '🛡️', target: 2000, current: 800, color: '#4E9A74', deadline: 'Permanent' },
-      { id: uid('goal'), name: 'Déco & Maison', emoji: '🏡', target: 600, current: 185, color: '#E07A5F', deadline: 'Automne' }
+      { id: uid('goal'), name: 'Vacances au soleil', emoji: '☀️', category: 'Vacances', target: 1500, current: 420, color: '#5288C8', deadline: 'Juillet', note: 'Billets, logement & petits plaisirs sur place' },
+      { id: uid('goal'), name: 'Fonds de sérénité', emoji: '🛡️', category: 'Sécurité', target: 2000, current: 800, color: '#4E9A74', deadline: 'Permanent', note: 'Matelas de sécurité pour dormir tranquille' },
+      { id: uid('goal'), name: 'Déco & Maison', emoji: '🏡', category: 'Maison', target: 600, current: 185, color: '#E07A5F', deadline: 'Automne', note: 'Nouveau tapis, rideaux & coin cocooning' }
     ];
   }
 
@@ -212,77 +213,47 @@ window.BudgetStore = (() => {
     };
   }
 
-  function createInitialState() {
+  function createBudgetData({ name = 'Maman', email = '', avatar = '🌸', avatarColor = '#D46A8E', theme = 'rose-blush', withDemo = true } = {}) {
     const mk = currentMonthKey();
     const prev1 = shiftMonthKey(mk, -1);
     const prev2 = shiftMonthKey(mk, -2);
+
+    const months = withDemo
+      ? {
+          [prev2]: buildDefaultMonth(prev2, true),
+          [prev1]: buildDefaultMonth(prev1, true),
+          [mk]: buildDefaultMonth(mk, true)
+        }
+      : { [mk]: buildDefaultMonth(mk, false) };
 
     return {
       version: 2,
       lastSavedAt: new Date().toISOString(),
       profile: {
-        name: 'Maman',
+        name,
+        email,
+        avatar,
+        avatarColor,
         currency: '€',
-        theme: 'champagne',
+        theme,
         comfortFont: false,
-        isDemo: true,
+        isDemo: withDemo,
         tipIndex: 0
       },
       notifications: defaultNotificationPrefs(),
       activeMonth: mk,
-      months: {
-        [prev2]: buildDefaultMonth(prev2, true),
-        [prev1]: buildDefaultMonth(prev1, true),
-        [mk]: buildDefaultMonth(mk, true)
-      },
-      challenges: buildDefaultChallenges(),
-      goals: buildDefaultGoals()
+      months,
+      challenges: buildDefaultChallenges(withDemo),
+      goals: withDemo ? buildDefaultGoals() : []
     };
   }
 
-  /* ---- INDEXEDDB MIRROR FOR ROCK-SOLID PERSISTENCE ---- */
-
-  function openIDB() {
-    return new Promise((resolve, reject) => {
-      if (!('indexedDB' in window)) return reject(new Error('No IDB'));
-      const req = indexedDB.open(IDB_NAME, 1);
-      req.onupgradeneeded = () => {
-        const db = req.result;
-        if (!db.objectStoreNames.contains(IDB_STORE)) {
-          db.createObjectStore(IDB_STORE);
-        }
-      };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-  }
-
-  function mirrorToIDB(snapshot) {
-    openIDB().then((db) => {
-      const tx = db.transaction(IDB_STORE, 'readwrite');
-      tx.objectStore(IDB_STORE).put(snapshot, 'state');
-    }).catch(() => {});
-  }
-
-  function restoreFromIDBIfNeeded(callback) {
-    try {
-      if (localStorage.getItem(STORAGE_KEY)) return;
-    } catch (e) {}
-    openIDB().then((db) => {
-      const tx = db.transaction(IDB_STORE, 'readonly');
-      const req = tx.objectStore(IDB_STORE).get('state');
-      req.onsuccess = () => {
-        if (req.result && req.result.months) {
-          state = migrateState(req.result);
-          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-          if (callback) callback();
-        }
-      };
-    }).catch(() => {});
-  }
-
-  function migrateState(parsed) {
+  function migrateBudgetData(parsed) {
     if (!parsed.activeMonth) parsed.activeMonth = currentMonthKey();
+    if (!parsed.profile) parsed.profile = { name: 'Maman', currency: '€', theme: 'rose-blush', comfortFont: false };
+    if (!parsed.profile.avatar) parsed.profile.avatar = '🌸';
+    if (!parsed.profile.avatarColor) parsed.profile.avatarColor = '#D46A8E';
+    if (typeof parsed.profile.email !== 'string') parsed.profile.email = '';
     if (!parsed.notifications) parsed.notifications = defaultNotificationPrefs();
     if (!parsed.notifications.customReminders) parsed.notifications.customReminders = defaultNotificationPrefs().customReminders;
     if (!parsed.notifications.dismissedIds) parsed.notifications.dismissedIds = [];
@@ -294,48 +265,240 @@ window.BudgetStore = (() => {
     return parsed;
   }
 
-  let state = load();
+  /* ---- MULTI-ACCOUNT VAULT + INDEXEDDB DOUBLE PERSISTENCE ---- */
+
+  function openIDB() {
+    return new Promise((resolve, reject) => {
+      if (!('indexedDB' in window)) return reject(new Error('No IDB'));
+      const req = indexedDB.open(IDB_NAME, 2);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  function mirrorVaultToIDB(snapshot) {
+    openIDB().then((db) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put(snapshot, 'vault_v2');
+    }).catch(() => {});
+  }
+
+  function createInitialVault() {
+    // Migrate legacy single-user data if it already existed!
+    let firstData = null;
+    try {
+      const legacyRaw = localStorage.getItem(LEGACY_KEY);
+      if (legacyRaw) {
+        const parsed = JSON.parse(legacyRaw);
+        if (parsed && parsed.months) firstData = migrateBudgetData(parsed);
+      }
+    } catch (e) {}
+
+    if (!firstData) firstData = createBudgetData({ name: 'Maman', avatar: '🌸', avatarColor: '#D46A8E', theme: 'rose-blush', withDemo: true });
+
+    const accId = 'acc_maman';
+    return {
+      version: 2,
+      activeAccountId: accId,
+      accounts: [
+        {
+          id: accId,
+          name: firstData.profile.name || 'Maman',
+          email: firstData.profile.email || '',
+          avatar: firstData.profile.avatar || '🌸',
+          avatarPhoto: '',
+          avatarColor: firstData.profile.avatarColor || '#D46A8E',
+          pin: '', // 4-digit optional PIN
+          createdAt: new Date().toISOString()
+        }
+      ],
+      dataByAccount: {
+        [accId]: firstData
+      }
+    };
+  }
+
+  let vault = loadVault();
   const saveListeners = [];
 
   function onSave(fn) {
     saveListeners.push(fn);
   }
 
-  function load() {
+  function loadVault() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(ACCOUNTS_KEY);
       if (!raw) {
-        const init = createInitialState();
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(init));
-        mirrorToIDB(init);
+        const init = createInitialVault();
+        localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(init));
+        mirrorVaultToIDB(init);
         return init;
       }
       const parsed = JSON.parse(raw);
-      if (!parsed.months) return createInitialState();
-      return migrateState(parsed);
+      if (!parsed || !Array.isArray(parsed.accounts) || !parsed.accounts.length) {
+        return createInitialVault();
+      }
+      if (!parsed.activeAccountId || !parsed.dataByAccount?.[parsed.activeAccountId]) {
+        parsed.activeAccountId = parsed.accounts[0].id;
+      }
+      Object.keys(parsed.dataByAccount).forEach((id) => {
+        parsed.dataByAccount[id] = migrateBudgetData(parsed.dataByAccount[id]);
+      });
+      return parsed;
     } catch (e) {
-      return createInitialState();
+      return createInitialVault();
     }
   }
 
-  function save() {
-    state.lastSavedAt = new Date().toISOString();
+  function saveVault() {
+    const activeData = getState();
+    activeData.lastSavedAt = new Date().toISOString();
+    // Sync account metadata with profile
+    const acc = getActiveAccount();
+    if (acc) {
+      acc.name = activeData.profile.name || acc.name;
+      acc.email = activeData.profile.email ?? acc.email;
+      acc.avatar = activeData.profile.avatar || acc.avatar;
+      acc.avatarColor = activeData.profile.avatarColor || acc.avatarColor;
+    }
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(vault));
     } catch (e) {
       console.warn('Erreur sauvegarde localStorage', e);
     }
-    mirrorToIDB(state);
+    mirrorVaultToIDB(vault);
     saveListeners.forEach((fn) => {
-      try { fn(state.lastSavedAt); } catch (e) {}
+      try { fn(activeData.lastSavedAt); } catch (e) {}
     });
   }
 
-  function getState() {
-    return state;
+  function restoreFromIDBIfNeeded(callback) {
+    try {
+      if (localStorage.getItem(ACCOUNTS_KEY)) return;
+    } catch (e) {}
+    openIDB().then((db) => {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const req = tx.objectStore(IDB_STORE).get('vault_v2');
+      req.onsuccess = () => {
+        if (req.result && req.result.accounts?.length) {
+          vault = req.result;
+          try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(vault)); } catch (e) {}
+          if (callback) callback();
+        }
+      };
+    }).catch(() => {});
   }
 
+  /* ---- ACCOUNT MANAGEMENT API ---- */
+
+  function getAccounts() {
+    return vault.accounts;
+  }
+
+  function getActiveAccount() {
+    return vault.accounts.find((a) => a.id === vault.activeAccountId) || vault.accounts[0];
+  }
+
+  function getState() {
+    const id = vault.activeAccountId;
+    if (!vault.dataByAccount[id]) {
+      vault.dataByAccount[id] = createBudgetData();
+    }
+    return vault.dataByAccount[id];
+  }
+
+  function createAccount({ name, email = '', avatar = '🌸', avatarColor = '#D46A8E', pin = '', theme = 'rose-blush', withDemo = false }) {
+    const id = uid('acc');
+    const cleanName = (name || 'Mon Compte').trim();
+    const cleanPin = String(pin || '').replace(/\D/g, '').slice(0, 4);
+    const acc = {
+      id,
+      name: cleanName,
+      email: (email || '').trim(),
+      avatar: avatar || '🌸',
+      avatarPhoto: '',
+      avatarColor: avatarColor || '#D46A8E',
+      pin: cleanPin.length === 4 ? cleanPin : '',
+      createdAt: new Date().toISOString()
+    };
+    vault.accounts.push(acc);
+    vault.dataByAccount[id] = createBudgetData({
+      name: cleanName,
+      email: acc.email,
+      avatar: acc.avatar,
+      avatarColor: acc.avatarColor,
+      theme,
+      withDemo
+    });
+    vault.activeAccountId = id;
+    saveVault();
+    return acc;
+  }
+
+  function switchAccount(accountId) {
+    if (!vault.accounts.some((a) => a.id === accountId)) return false;
+    vault.activeAccountId = accountId;
+    saveVault();
+    return true;
+  }
+
+  function updateActiveAccount({ name, email, avatar, avatarColor, avatarPhoto, pin }) {
+    const acc = getActiveAccount();
+    const st = getState();
+    if (!acc) return;
+    if (typeof name === 'string' && name.trim()) {
+      acc.name = name.trim();
+      st.profile.name = name.trim();
+    }
+    if (typeof email === 'string') {
+      acc.email = email.trim();
+      st.profile.email = email.trim();
+    }
+    if (typeof avatar === 'string' && avatar) {
+      acc.avatar = avatar;
+      st.profile.avatar = avatar;
+    }
+    if (typeof avatarColor === 'string' && avatarColor) {
+      acc.avatarColor = avatarColor;
+      st.profile.avatarColor = avatarColor;
+    }
+    if (typeof avatarPhoto === 'string') {
+      acc.avatarPhoto = avatarPhoto;
+    }
+    if (typeof pin === 'string') {
+      const cleanPin = pin.replace(/\D/g, '').slice(0, 4);
+      acc.pin = cleanPin.length === 4 ? cleanPin : '';
+    }
+    saveVault();
+  }
+
+  function verifyAccountPin(accountId, enteredPin) {
+    const acc = vault.accounts.find((a) => a.id === accountId);
+    if (!acc || !acc.pin) return true;
+    return acc.pin === String(enteredPin || '');
+  }
+
+  function deleteAccount(accountId) {
+    if (vault.accounts.length <= 1) return false;
+    vault.accounts = vault.accounts.filter((a) => a.id !== accountId);
+    delete vault.dataByAccount[accountId];
+    if (vault.activeAccountId === accountId) {
+      vault.activeAccountId = vault.accounts[0].id;
+    }
+    saveVault();
+    return true;
+  }
+
+  /* ---- MONTH & BUDGET HELPERS ---- */
+
   function ensureMonth(monthKey) {
+    const state = getState();
     if (!state.months[monthKey]) {
       const existingKeys = Object.keys(state.months).sort();
       const prevKey = existingKeys.filter((k) => k < monthKey).pop() || existingKeys[existingKeys.length - 1];
@@ -355,7 +518,7 @@ window.BudgetStore = (() => {
       } else {
         state.months[monthKey] = buildDefaultMonth(monthKey, false);
       }
-      save();
+      saveVault();
     }
     if (!Array.isArray(state.months[monthKey].noSpendDays)) {
       state.months[monthKey].noSpendDays = [];
@@ -363,14 +526,15 @@ window.BudgetStore = (() => {
     return state.months[monthKey];
   }
 
-  function getMonth(monthKey = state.activeMonth) {
+  function getMonth(monthKey = getState().activeMonth) {
     return ensureMonth(monthKey);
   }
 
   function setActiveMonth(monthKey) {
+    const state = getState();
     state.activeMonth = monthKey;
     ensureMonth(monthKey);
-    save();
+    saveVault();
   }
 
   function round2(n) {
@@ -383,7 +547,7 @@ window.BudgetStore = (() => {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2
     });
-    const cur = state.profile.currency || '€';
+    const cur = getState().profile.currency || '€';
     if (val < 0) return `-${absStr} ${cur}`;
     if (showSign && val > 0) return `+${absStr} ${cur}`;
     return `${absStr} ${cur}`;
@@ -426,7 +590,8 @@ window.BudgetStore = (() => {
     };
   }
 
-  function getMonthSummary(monthKey = state.activeMonth) {
+  function getMonthSummary(monthKey = getState().activeMonth) {
+    const state = getState();
     const m = getMonth(monthKey);
     const totalIncome = round2(m.incomes.reduce((s, i) => s + (Number(i.amount) || 0), 0));
     const receivedIncome = round2(m.incomes.filter((i) => i.received).reduce((s, i) => s + (Number(i.amount) || 0), 0));
@@ -435,13 +600,9 @@ window.BudgetStore = (() => {
     const remainingFixed = round2(totalFixed - paidFixed);
     const resteAVivre = round2(totalIncome - totalFixed);
 
-    let totalBudgetedVariable = 0;
-    let totalBudgetedSavings = 0;
-    let totalVariableRemaining = 0;
-    let totalSavingsRemaining = 0;
-    let totalSpentVariable = 0;
-    let totalSpentAll = 0;
-    let overspentCount = 0;
+    let totalBudgetedVariable = 0, totalBudgetedSavings = 0;
+    let totalVariableRemaining = 0, totalSavingsRemaining = 0;
+    let totalSpentVariable = 0, totalSpentAll = 0, overspentCount = 0;
 
     m.envelopes.forEach((env) => {
       const st = getEnvelopeStats(monthKey, env.id);
@@ -479,9 +640,10 @@ window.BudgetStore = (() => {
     };
   }
 
-  /* ---- ENCOURAGING WORDS & DAILY SAVING TIPS ---- */
+  /* ---- ENCOURAGEMENT & DAILY SAVING TIPS ---- */
 
   function getEncouragement() {
+    const state = getState();
     const name = state.profile.name || 'Maman';
     const sum = getMonthSummary();
     const savedTotal = round2(sum.totalSavingsRemaining + sum.challengesSaved);
@@ -515,13 +677,14 @@ window.BudgetStore = (() => {
   }
 
   function getDailyTip() {
-    const idx = (state.profile.tipIndex || 0) % SAVING_TIPS.length;
+    const idx = (getState().profile.tipIndex || 0) % SAVING_TIPS.length;
     return SAVING_TIPS[idx];
   }
 
   function nextTip() {
+    const state = getState();
     state.profile.tipIndex = ((state.profile.tipIndex || 0) + 1) % SAVING_TIPS.length;
-    save();
+    saveVault();
     return getDailyTip();
   }
 
@@ -530,35 +693,28 @@ window.BudgetStore = (() => {
     const today = todayISO();
     const idx = m.noSpendDays.indexOf(today);
     let added = false;
-    if (idx === -1) {
-      m.noSpendDays.push(today);
-      added = true;
-    } else {
-      m.noSpendDays.splice(idx, 1);
-    }
-    save();
+    if (idx === -1) { m.noSpendDays.push(today); added = true; }
+    else { m.noSpendDays.splice(idx, 1); }
+    saveVault();
     return added;
   }
 
-  /* ---- SMART NOTIFICATIONS & REMINDERS ---- */
+  /* ---- NOTIFICATIONS ---- */
 
   function getActiveNotifications() {
+    const state = getState();
     const m = getMonth();
     const prefs = state.notifications;
     const items = [];
     const todayDay = new Date().getDate();
 
-    // 1. Fixed bills upcoming or unpaid
     if (prefs.billAlerts) {
       m.fixedBills.filter((f) => !f.paid).forEach((f) => {
         const diff = (f.day || 1) - todayDay;
         if (diff <= 5) {
           const when = diff < 0 ? `prévue le ${f.day}` : diff === 0 ? 'aujourd’hui' : `dans ${diff} jour${diff > 1 ? 's' : ''} (le ${f.day})`;
           items.push({
-            id: `bill_${f.id}`,
-            kind: 'bill',
-            tone: diff <= 1 ? 'warn' : 'info',
-            emoji: '🏠',
+            id: `bill_${f.id}`, kind: 'bill', tone: diff <= 1 ? 'warn' : 'info', emoji: '🏠',
             title: `Facture à venir : ${f.name}`,
             body: `${formatMoney(f.amount)} — ${when}. Pense à la cocher une fois prélevée !`,
             actionTab: 'planner'
@@ -567,26 +723,19 @@ window.BudgetStore = (() => {
       });
     }
 
-    // 2. Envelope alerts
     if (prefs.envelopeAlerts) {
       m.envelopes.filter((e) => e.type === 'variable').forEach((env) => {
         const es = getEnvelopeStats(state.activeMonth, env.id);
         if (es.remaining < 0) {
           items.push({
-            id: `env_over_${env.id}`,
-            kind: 'envelope',
-            tone: 'danger',
-            emoji: env.emoji,
+            id: `env_over_${env.id}`, kind: 'envelope', tone: 'danger', emoji: env.emoji,
             title: `Enveloppe « ${env.name} » dépassée`,
             body: `Dépassement de ${formatMoney(Math.abs(es.remaining))}. Tu peux transférer un peu depuis une autre enveloppe.`,
             actionTab: 'envelopes'
           });
         } else if (es.percentUsed >= 80) {
           items.push({
-            id: `env_warn_${env.id}`,
-            kind: 'envelope',
-            tone: 'warn',
-            emoji: env.emoji,
+            id: `env_warn_${env.id}`, kind: 'envelope', tone: 'warn', emoji: env.emoji,
             title: `Attention douce sur « ${env.name} »`,
             body: `Déjà ${es.percentUsed}% utilisés — il reste ${formatMoney(es.remaining)} pour finir le mois.`,
             actionTab: 'envelopes'
@@ -595,27 +744,19 @@ window.BudgetStore = (() => {
       });
     }
 
-    // 3. Daily encouragement & saving tip
     if (prefs.dailyEncouragement) {
       const tip = getDailyTip();
       items.push({
-        id: `tip_${todayISO()}`,
-        kind: 'tip',
-        tone: 'ok',
-        emoji: tip.emoji,
+        id: `tip_${todayISO()}`, kind: 'tip', tone: 'ok', emoji: tip.emoji,
         title: `Conseil du jour : ${tip.title}`,
         body: tip.text,
         actionTab: 'dashboard'
       });
     }
 
-    // 4. Custom user reminders
     (prefs.customReminders || []).filter((r) => r.active).forEach((r) => {
       items.push({
-        id: `rem_${r.id}`,
-        kind: 'reminder',
-        tone: 'info',
-        emoji: '🔔',
+        id: `rem_${r.id}`, kind: 'reminder', tone: 'info', emoji: '🔔',
         title: r.title,
         body: `${r.frequency} à ${r.time}`,
         actionTab: 'envelopes'
@@ -627,41 +768,41 @@ window.BudgetStore = (() => {
   }
 
   function dismissNotification(id) {
-    if (!state.notifications.dismissedIds.includes(id)) {
-      state.notifications.dismissedIds.push(id);
-      save();
-    }
+    const prefs = getState().notifications;
+    if (!prefs.dismissedIds.includes(id)) { prefs.dismissedIds.push(id); saveVault(); }
   }
 
   function clearDismissedNotifications() {
-    state.notifications.dismissedIds = [];
-    save();
+    getState().notifications.dismissedIds = [];
+    saveVault();
   }
 
   function updateNotificationPrefs(patch) {
+    const state = getState();
     state.notifications = { ...state.notifications, ...patch };
-    save();
+    saveVault();
   }
 
   function addCustomReminder({ title, frequency, time }) {
-    state.notifications.customReminders.push({
+    getState().notifications.customReminders.push({
       id: uid('rem'),
       title: title.trim(),
       frequency: frequency || 'Chaque semaine',
       time: time || '19:00',
       active: true
     });
-    save();
+    saveVault();
   }
 
   function toggleCustomReminder(id) {
-    const r = state.notifications.customReminders.find((x) => x.id === id);
-    if (r) { r.active = !r.active; save(); }
+    const r = getState().notifications.customReminders.find((x) => x.id === id);
+    if (r) { r.active = !r.active; saveVault(); }
   }
 
   function deleteCustomReminder(id) {
-    state.notifications.customReminders = state.notifications.customReminders.filter((x) => x.id !== id);
-    save();
+    const prefs = getState().notifications;
+    prefs.customReminders = prefs.customReminders.filter((x) => x.id !== id);
+    saveVault();
   }
 
   /* ---- ATM CASH-STUFFING CALCULATOR ---- */
@@ -676,7 +817,7 @@ window.BudgetStore = (() => {
     return { b50, b20, b10, b5, coins };
   }
 
-  function getATMBreakdown(monthKey = state.activeMonth) {
+  function getATMBreakdown(monthKey = getState().activeMonth) {
     const m = getMonth(monthKey);
     const cashEnvelopes = m.envelopes.filter((e) => e.mode === 'cash' && (Number(e.budgeted) || 0) > 0);
     const totals = { b50: 0, b20: 0, b10: 0, b5: 0, coins: 0, totalAmount: 0 };
@@ -684,10 +825,7 @@ window.BudgetStore = (() => {
     const perEnvelope = cashEnvelopes.map((env) => {
       const amt = Number(env.budgeted) || 0;
       const d = decomposeBills(amt);
-      totals.b50 += d.b50;
-      totals.b20 += d.b20;
-      totals.b10 += d.b10;
-      totals.b5 += d.b5;
+      totals.b50 += d.b50; totals.b20 += d.b20; totals.b10 += d.b10; totals.b5 += d.b5;
       totals.coins = round2(totals.coins + d.coins);
       totals.totalAmount = round2(totals.totalAmount + amt);
       return { envelope: env, amount: amt, ...d };
@@ -699,58 +837,45 @@ window.BudgetStore = (() => {
   /* ---- MUTATIONS ---- */
 
   function updateProfile(patch) {
+    const state = getState();
     state.profile = { ...state.profile, ...patch };
-    save();
+    saveVault();
   }
 
   function addIncome(item) {
     const m = getMonth();
-    m.incomes.push({
-      id: uid('inc'),
-      name: item.name.trim(),
-      amount: round2(item.amount),
-      day: Number(item.day) || 1,
-      received: Boolean(item.received)
-    });
-    save();
+    m.incomes.push({ id: uid('inc'), name: item.name.trim(), amount: round2(item.amount), day: Number(item.day) || 1, received: Boolean(item.received) });
+    saveVault();
   }
 
   function toggleIncome(id) {
-    const m = getMonth();
-    const it = m.incomes.find((i) => i.id === id);
-    if (it) { it.received = !it.received; save(); }
+    const it = getMonth().incomes.find((i) => i.id === id);
+    if (it) { it.received = !it.received; saveVault(); }
   }
 
   function deleteIncome(id) {
     const m = getMonth();
     m.incomes = m.incomes.filter((i) => i.id !== id);
-    save();
+    saveVault();
   }
 
   function addFixedBill(item) {
     const m = getMonth();
-    m.fixedBills.push({
-      id: uid('fix'),
-      name: item.name.trim(),
-      amount: round2(item.amount),
-      day: Number(item.day) || 5,
-      paid: Boolean(item.paid)
-    });
+    m.fixedBills.push({ id: uid('fix'), name: item.name.trim(), amount: round2(item.amount), day: Number(item.day) || 5, paid: Boolean(item.paid) });
     m.fixedBills.sort((a, b) => (a.day || 1) - (b.day || 1));
-    save();
+    saveVault();
   }
 
   function toggleFixedBill(id) {
-    const m = getMonth();
-    const it = m.fixedBills.find((f) => f.id === id);
-    if (it) { it.paid = !it.paid; save(); return it.paid; }
+    const it = getMonth().fixedBills.find((f) => f.id === id);
+    if (it) { it.paid = !it.paid; saveVault(); return it.paid; }
     return false;
   }
 
   function deleteFixedBill(id) {
     const m = getMonth();
     m.fixedBills = m.fixedBills.filter((f) => f.id !== id);
-    save();
+    saveVault();
   }
 
   function saveEnvelope(data) {
@@ -783,14 +908,14 @@ window.BudgetStore = (() => {
         notes: (data.notes || '').trim()
       });
     }
-    save();
+    saveVault();
   }
 
   function deleteEnvelope(id) {
     const m = getMonth();
     m.envelopes = m.envelopes.filter((e) => e.id !== id);
     m.transactions = m.transactions.filter((t) => t.envelopeId !== id);
-    save();
+    saveVault();
   }
 
   function addTransaction({ envelopeId, type, amount, label, date, note }) {
@@ -805,7 +930,7 @@ window.BudgetStore = (() => {
       note: (note || '').trim()
     };
     m.transactions.unshift(tx);
-    save();
+    saveVault();
     return tx;
   }
 
@@ -821,26 +946,14 @@ window.BudgetStore = (() => {
     const linkId = uid('trf');
 
     m.transactions.unshift({
-      id: uid('tx'),
-      date: d,
-      envelopeId: fromId,
-      type: 'transfer_out',
-      amount: amt,
-      label: label ? `${label} → ${toEnv.name}` : `Transfert vers ${toEnv.name}`,
-      note: '',
-      relatedId: linkId
+      id: uid('tx'), date: d, envelopeId: fromId, type: 'transfer_out', amount: amt,
+      label: label ? `${label} → ${toEnv.name}` : `Transfert vers ${toEnv.name}`, note: '', relatedId: linkId
     });
     m.transactions.unshift({
-      id: uid('tx'),
-      date: d,
-      envelopeId: toId,
-      type: 'transfer_in',
-      amount: amt,
-      label: label ? `${label} ← ${fromEnv.name}` : `Reçu de ${fromEnv.name}`,
-      note: '',
-      relatedId: linkId
+      id: uid('tx'), date: d, envelopeId: toId, type: 'transfer_in', amount: amt,
+      label: label ? `${label} ← ${fromEnv.name}` : `Reçu de ${fromEnv.name}`, note: '', relatedId: linkId
     });
-    save();
+    saveVault();
   }
 
   function deleteTransaction(txId) {
@@ -852,79 +965,99 @@ window.BudgetStore = (() => {
     } else {
       m.transactions = m.transactions.filter((t) => t.id !== txId);
     }
-    save();
+    saveVault();
   }
 
   /* ---- CHALLENGES & GOALS ---- */
 
   function toggleChallengeCell(challengeId, cellIndex) {
-    const ch = state.challenges.find((c) => c.id === challengeId);
+    const ch = getState().challenges.find((c) => c.id === challengeId);
     if (!ch || !ch.cells[cellIndex]) return false;
     const cell = ch.cells[cellIndex];
     cell.done = !cell.done;
     cell.doneDate = cell.done ? todayISO() : null;
-    save();
+    saveVault();
     return cell.done;
   }
 
   function addChallenge({ title, emoji, description, targetAmount, count }) {
     const num = Math.max(4, Math.min(100, Number(count) || 20));
     const perCell = Math.max(1, Math.round((Number(targetAmount) || 200) / num));
-    const cells = Array.from({ length: num }, () => ({
-      amount: perCell,
-      done: false,
-      doneDate: null
-    }));
-    state.challenges.unshift({
+    const cells = Array.from({ length: num }, () => ({ amount: perCell, done: false, doneDate: null }));
+    getState().challenges.unshift({
       id: uid('ch'),
       title: title.trim(),
       emoji: emoji || '✨',
       description: (description || 'Mon défi personnalisé à cocher au fil du temps.').trim(),
       cells
     });
-    save();
+    saveVault();
   }
 
   function deleteChallenge(challengeId) {
-    state.challenges = state.challenges.filter((c) => c.id !== challengeId);
-    save();
+    const st = getState();
+    st.challenges = st.challenges.filter((c) => c.id !== challengeId);
+    saveVault();
   }
 
   function resetChallenge(challengeId) {
-    const ch = state.challenges.find((c) => c.id === challengeId);
+    const ch = getState().challenges.find((c) => c.id === challengeId);
     if (!ch) return;
     ch.cells.forEach((c) => { c.done = false; c.doneDate = null; });
-    save();
+    saveVault();
   }
 
-  function addGoal({ name, emoji, target, current, color, deadline }) {
-    state.goals.push({
+  function addGoal({ id, name, emoji, category, target, current, color, deadline, note }) {
+    const goals = getState().goals;
+    if (id) {
+      const idx = goals.findIndex((g) => g.id === id);
+      if (idx !== -1) {
+        goals[idx] = {
+          ...goals[idx],
+          name: name.trim(),
+          emoji: emoji || '🎯',
+          category: (category || 'Personnel').trim(),
+          target: round2(target),
+          current: round2(current || 0),
+          color: color || goals[idx].color || '#4E9A74',
+          deadline: (deadline || '').trim(),
+          note: (note || '').trim()
+        };
+        saveVault();
+        return;
+      }
+    }
+    goals.push({
       id: uid('goal'),
       name: name.trim(),
       emoji: emoji || '🎯',
+      category: (category || 'Personnel').trim(),
       target: round2(target),
       current: round2(current || 0),
       color: color || '#4E9A74',
-      deadline: (deadline || '').trim()
+      deadline: (deadline || '').trim(),
+      note: (note || '').trim()
     });
-    save();
+    saveVault();
   }
 
   function contributeGoal(goalId, delta) {
-    const g = state.goals.find((x) => x.id === goalId);
+    const g = getState().goals.find((x) => x.id === goalId);
     if (!g) return;
     g.current = Math.max(0, round2(g.current + Number(delta)));
-    save();
+    saveVault();
   }
 
   function deleteGoal(goalId) {
-    state.goals = state.goals.filter((x) => x.id !== goalId);
-    save();
+    const st = getState();
+    st.goals = st.goals.filter((x) => x.id !== goalId);
+    saveVault();
   }
 
   /* ---- ROLLOVER, CLEAR, BACKUP & EXPORT ---- */
 
   function rolloverToNextMonth(carryVariableLeftovers = false) {
+    const state = getState();
     const fromKey = state.activeMonth;
     const toKey = shiftMonthKey(fromKey, 1);
     const src = getMonth(fromKey);
@@ -943,57 +1076,64 @@ window.BudgetStore = (() => {
       noSpendDays: []
     };
     state.activeMonth = toKey;
-    save();
+    saveVault();
     return toKey;
   }
 
   function startCleanRealBudget() {
+    const state = getState();
     const mk = currentMonthKey();
-    const cleanMonth = buildDefaultMonth(mk, false);
-    cleanMonth.incomes = [];
-    cleanMonth.fixedBills = [];
-    cleanMonth.envelopes.forEach((e) => { e.budgeted = 0; e.initialCarry = 0; });
-    cleanMonth.transactions = [];
-    cleanMonth.noSpendDays = [];
-
     state.profile.isDemo = false;
     state.activeMonth = mk;
-    state.months = { [mk]: cleanMonth };
+    state.months = { [mk]: buildDefaultMonth(mk, false) };
     state.challenges.forEach((ch) => ch.cells.forEach((c) => { c.done = false; c.doneDate = null; }));
     state.goals = [];
-    save();
+    saveVault();
   }
 
   function restoreDemoData() {
-    const currentTheme = state.profile.theme;
-    const currentName = state.profile.name;
-    const currentComfort = state.profile.comfortFont;
-    state = createInitialState();
-    state.profile.theme = currentTheme;
-    state.profile.name = currentName;
-    state.profile.comfortFont = currentComfort;
-    save();
+    const state = getState();
+    const fresh = createBudgetData({
+      name: state.profile.name,
+      email: state.profile.email,
+      avatar: state.profile.avatar,
+      avatarColor: state.profile.avatarColor,
+      theme: state.profile.theme,
+      withDemo: true
+    });
+    fresh.profile.comfortFont = state.profile.comfortFont;
+    vault.dataByAccount[vault.activeAccountId] = fresh;
+    saveVault();
   }
 
   function exportJSON() {
-    return JSON.stringify(state, null, 2);
+    return JSON.stringify(vault, null, 2);
   }
 
   function importJSON(jsonStr) {
     const parsed = JSON.parse(jsonStr);
-    if (!parsed || !parsed.months || !parsed.profile) {
-      throw new Error('Fichier de sauvegarde invalide');
+    if (parsed && Array.isArray(parsed.accounts) && parsed.dataByAccount) {
+      // Full vault backup
+      vault = parsed;
+      Object.keys(vault.dataByAccount).forEach((id) => {
+        vault.dataByAccount[id] = migrateBudgetData(vault.dataByAccount[id]);
+      });
+      saveVault();
+      return;
     }
-    state = migrateState(parsed);
-    save();
+    if (parsed && parsed.months && parsed.profile) {
+      // Single-account legacy backup -> import into active account
+      vault.dataByAccount[vault.activeAccountId] = migrateBudgetData(parsed);
+      saveVault();
+      return;
+    }
+    throw new Error('Fichier de sauvegarde invalide');
   }
 
-  function exportMonthCSV(monthKey = state.activeMonth) {
+  function exportMonthCSV(monthKey = getState().activeMonth) {
     const m = getMonth(monthKey);
     const envMap = Object.fromEntries(m.envelopes.map((e) => [e.id, e.name]));
-    const rows = [
-      ['Date', 'Enveloppe', 'Type', 'Libellé', 'Montant', 'Note']
-    ];
+    const rows = [['Date', 'Enveloppe', 'Type', 'Libellé', 'Montant', 'Note']];
     m.transactions.forEach((t) => {
       const sign = (t.type === 'expense' || t.type === 'transfer_out') ? -1 : 1;
       rows.push([
@@ -1009,6 +1149,7 @@ window.BudgetStore = (() => {
   }
 
   function getLastMonthsHistory(count = 6) {
+    const state = getState();
     const res = [];
     for (let i = count - 1; i >= 0; i--) {
       const k = shiftMonthKey(state.activeMonth, -i);
@@ -1025,6 +1166,7 @@ window.BudgetStore = (() => {
   return {
     ENVELOPE_COLORS,
     ENVELOPE_EMOJIS,
+    AVATAR_EMOJIS,
     SAVING_TIPS,
     pickPositiveToast,
     currentMonthKey,
@@ -1034,6 +1176,13 @@ window.BudgetStore = (() => {
     formatMoney,
     onSave,
     restoreFromIDBIfNeeded,
+    getAccounts,
+    getActiveAccount,
+    createAccount,
+    switchAccount,
+    updateActiveAccount,
+    verifyAccountPin,
+    deleteAccount,
     getState,
     getMonth,
     setActiveMonth,

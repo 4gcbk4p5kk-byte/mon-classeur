@@ -41,11 +41,19 @@
         <button class="side-nav-btn active" data-tab="dashboard"><span class="side-nav-ico">✨</span> Accueil</button>
         <button class="side-nav-btn" data-tab="envelopes"><span class="side-nav-ico">✉️</span> Enveloppes</button>
         <button class="side-nav-btn" data-tab="planner"><span class="side-nav-ico">📋</span> Budget &amp; Factures</button>
-        <button class="side-nav-btn" data-tab="savings"><span class="side-nav-ico">🌸</span> Épargne &amp; Défis</button>
+        <button class="side-nav-btn" data-tab="projects"><span class="side-nav-ico">🎯</span> Mes Projets</button>
+        <button class="side-nav-btn" data-tab="savings"><span class="side-nav-ico">🌸</span> Défis Épargne</button>
         <button class="side-nav-btn" data-tab="settings"><span class="side-nav-ico">🎨</span> Suivi &amp; Thèmes</button>
       </nav>
 
       <div class="sidebar-footer">
+        <button class="account-pill-btn" id="sidebarAccountBtn" onclick="BudgetApp.openAccountModal()" style="width:100%;justify-content:flex-start;padding:6px 10px;border-radius:18px;margin-bottom:4px">
+          <span class="account-avatar" id="sideAvatar" style="background:#D46A8E">🌸</span>
+          <span style="display:flex;flex-direction:column;align-items:flex-start;min-width:0;line-height:1.2">
+            <span id="sideAccName" style="font-size:0.84rem;font-weight:800">Maman</span>
+            <span id="sideAccSub" style="font-size:0.68rem;color:var(--text-secondary);font-weight:600">Mon compte</span>
+          </span>
+        </button>
         <div class="save-indicator" id="saveIndicatorSide" style="justify-content:center;margin-bottom:4px">
           <span class="save-dot"></span>
           <span class="save-text">Tout est enregistré ✓</span>
@@ -81,12 +89,17 @@
             <span class="month-label" id="activeMonthLabel">Décembre 2026</span>
             <button class="month-nav-btn" id="btnNextMonth" aria-label="Mois suivant">›</button>
           </div>
+          <button class="icon-btn" id="btnLightDark" title="Passer en mode Clair / Sombre" onclick="BudgetApp.toggleLightDark()">🌙</button>
+          <button class="icon-btn" id="btnHelp" title="Guide facile d’utilisation" onclick="BudgetApp.openHelpGuideModal()">❓</button>
           <div class="notif-btn-wrap">
             <button class="icon-btn" id="btnNotifs" title="Notifications & Rappels" onclick="BudgetApp.openNotificationsModal()">🔔</button>
             <span class="notif-badge hidden" id="notifBadge">0</span>
           </div>
-          <button class="icon-btn" id="btnQuickTheme" title="Changer de thème" onclick="BudgetApp.openThemePickerModal()">🎨</button>
-          <button class="icon-btn" id="btnQuickAdd" title="Ajouter une dépense" onclick="BudgetApp.openQuickTxModal('expense')">＋</button>
+          <button class="account-pill-btn" id="topAccountBtn" title="Mon compte & profils" onclick="BudgetApp.openAccountModal()">
+            <span class="account-avatar" id="topAvatar" style="background:#D46A8E">🌸</span>
+            <span id="topAccName">Maman</span>
+          </button>
+          <button class="icon-btn" id="btnQuickTheme" title="Choisir un thème" onclick="BudgetApp.openThemePickerModal()">🎨</button>
         </div>
       </header>
 
@@ -99,10 +112,13 @@
       <!-- VIEW 3: BUDGET & CHARGES FIXES -->
       <section class="view-panel" id="view-planner"></section>
 
-      <!-- VIEW 4: ÉPARGNE & DÉFIS -->
+      <!-- VIEW 4: MES PROJETS (ONGLET DÉDIÉ) -->
+      <section class="view-panel" id="view-projects"></section>
+
+      <!-- VIEW 5: DÉFIS ÉPARGNE -->
       <section class="view-panel" id="view-savings"></section>
 
-      <!-- VIEW 5: SUIVI, STATS & THÈMES -->
+      <!-- VIEW 6: SUIVI, STATS & THÈMES -->
       <section class="view-panel" id="view-settings"></section>
     </main>
 
@@ -120,6 +136,10 @@
         <span class="dock-ico">📋</span>
         <span class="dock-lbl">Budget</span>
       </button>
+      <button class="dock-item" data-tab="projects">
+        <span class="dock-ico">🎯</span>
+        <span class="dock-lbl">Projets</span>
+      </button>
       <button class="dock-item" data-tab="savings">
         <span class="dock-ico">🌸</span>
         <span class="dock-lbl">Défis</span>
@@ -136,8 +156,12 @@
     <div class="modal-sheet" id="modalSheet"></div>
   </div>
 
-  <!-- Hidden file input for JSON restore -->
+  <!-- PIN Lock Screen Overlay -->
+  <div class="pin-overlay" id="pinOverlay" aria-hidden="true"></div>
+
+  <!-- Hidden file inputs for JSON restore & avatar photo -->
   <input type="file" id="importJsonInput" accept=".json,application/json" style="display:none" />
+  <input type="file" id="avatarPhotoInput" accept="image/*" style="display:none" />
 
   <!-- Toast -->
   <div class="toast" id="toastEl" role="status" aria-live="polite"></div>
