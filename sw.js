@@ -1,11 +1,7 @@
-const CACHE_NAME = 'mon-classeur-v5';
+const CACHE_NAME = 'mon-classeur-v6';
 const ASSETS = [
   './',
   './index.html',
-  './css/style.css',
-  './js/themes.js',
-  './js/store.js',
-  './js/app.js',
   './manifest.json',
   './icon.png'
 ];
@@ -26,7 +22,6 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Network-first strategy: always shows fresh updates when online, works offline via cache!
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
